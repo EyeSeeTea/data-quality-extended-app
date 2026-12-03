@@ -100,15 +100,10 @@ export class IssueD2Repository implements IssueRepository {
 
     getById(id: Id, metadata: MetadataItem): FutureData<QualityAnalysisIssue> {
         return apiToFuture(
-            this.api.tracker.events.get({
-                program: metadata.programs.qualityIssues.id,
+            this.api.tracker.events.getById(id, {
                 fields: { dataValues: true, event: true, programStage: true },
-                ...getEventsFilter([id]),
             })
-        ).flatMap(d2Response => {
-            const d2Event = buildTrackerEventsResponse(d2Response).instances[0];
-            if (!d2Event) return Future.error(new Error(`Cannot found event: ${id}`));
-
+        ).flatMap(d2Event => {
             const orgUnitIds = this.getRelatedIdsFromDataValues(
                 [d2Event],
                 this.getDataElementIdOrThrow("country", metadata)
