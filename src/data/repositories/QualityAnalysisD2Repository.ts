@@ -219,10 +219,10 @@ export class QualityAnalysisD2Repository implements QualityAnalysisRepository {
                 const apiTeis: D2TrackerTrackedEntity[] = buildTrackerResponse(response).instances;
                 const nextAccTeis = [...accTeis, ...apiTeis];
 
-                const pagination = getTrackerPagination(response);
-                const nextPage = pagination.page + 1;
+                const { pageCount } = getTrackerPagination(response);
+                const nextPage = page + 1;
 
-                if (nextPage <= pagination.pageCount) {
+                if (nextPage <= pageCount) {
                     return fetchPage(nextPage, nextAccTeis);
                 }
 
