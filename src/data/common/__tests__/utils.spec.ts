@@ -37,6 +37,12 @@ describe("getTrackerPagination", () => {
         expect(getTrackerPagination({ ...deprecatedRoot, pager: pagination })).toEqual(pagination);
     });
 
+    it("should compute the page count from the total when the response omits it", () => {
+        const { pageCount: _pageCount, ...pagerWithoutPageCount } = pagination;
+
+        expect(getTrackerPagination({ pager: pagerWithoutPageCount })).toEqual(pagination);
+    });
+
     it("should return an empty last page when the response has no pagination", () => {
         expect(getTrackerPagination({})).toEqual({ page: 1, pageSize: 0, total: 0, pageCount: 0 });
     });

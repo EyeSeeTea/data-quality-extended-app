@@ -31,13 +31,19 @@ export function getTrackerPagination(
     response: D2TrackerPager & { pager?: D2TrackerPager }
 ): Pagination {
     const pager = response.pager ?? response;
+    const pageSize = pager.pageSize ?? 0;
+    const total = pager.total ?? 0;
 
     return {
         page: pager.page ?? 1,
-        pageSize: pager.pageSize ?? 0,
-        total: pager.total ?? 0,
-        pageCount: pager.pageCount ?? 0,
+        pageSize,
+        total,
+        pageCount: pager.pageCount ?? getPageCount(total, pageSize),
     };
+}
+
+function getPageCount(total: number, pageSize: number): number {
+    return pageSize > 0 ? Math.ceil(total / pageSize) : 0;
 }
 
 export function buildTrackerResponse(
