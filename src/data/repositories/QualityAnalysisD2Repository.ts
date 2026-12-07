@@ -38,6 +38,7 @@ import {
     buildTrackerResponse,
     getProgramStageIndexById,
     getTrackedEntitiesFilter,
+    getTrackerOrder,
     getTrackerPagination,
 } from "$/data/common/utils";
 import { DATA_QUALITY_NAMESPACE } from "$/data/common/DataStoreConfig";
@@ -71,8 +72,7 @@ export class QualityAnalysisD2Repository implements QualityAnalysisRepository {
                 ...getTrackedEntitiesFilter(options.filters.ids),
                 filter:
                     this.buildFilters(options.filters, options.metadata)?.join(",") || undefined,
-                // @ts-ignore d2-api types don't declare "order" for tracked entities
-                order: this.buildOrder(options.sorting, options.metadata) || undefined,
+                ...getTrackerOrder(this.buildOrder(options.sorting, options.metadata)),
                 totalPages: true,
             })
         ).flatMap(d2Response => {

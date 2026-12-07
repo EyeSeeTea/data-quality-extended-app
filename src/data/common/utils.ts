@@ -23,6 +23,11 @@ export function getEventsFilter(ids: Maybe<Id[]>): { events?: string } {
     return ids && ids.length > 0 ? { events: ids.join(",") } : {};
 }
 
+// d2-api types don't declare "order" for tracked entities
+export function getTrackerOrder(order: Maybe<string>): { order?: string } {
+    return order ? { order } : {};
+}
+
 type D2TrackerPager = Partial<Pagination>;
 
 // DHIS2 2.40 returns the pagination at the root of tracker responses, 2.41 at the root
