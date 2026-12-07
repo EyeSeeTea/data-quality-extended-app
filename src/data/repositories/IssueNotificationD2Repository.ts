@@ -1,5 +1,5 @@
 import { apiToFuture, FutureData } from "$/data/api-futures";
-import { buildTrackerResponse } from "$/data/common/utils";
+import { buildTrackerResponse, getTrackedEntitiesFilter } from "$/data/common/utils";
 import _c from "$/domain/entities/generic/Collection";
 import { Future } from "$/domain/entities/generic/Future";
 import { IssueNotification } from "$/domain/entities/IssueNotification";
@@ -82,7 +82,7 @@ export class IssueNotificationD2Repository implements IssueNotificationRepositor
                     ouMode: "ALL",
                     program: metadata.programs.qualityIssues.id,
                     fields: { $all: true },
-                    trackedEntity: analysisId,
+                    ...getTrackedEntitiesFilter([analysisId]),
                 })
             ),
             this.postMessageConversation(searchResults, message, subject)
