@@ -36,7 +36,7 @@ export const NotificationHistoryModal: React.FC<NotificationHistoryModalProps> =
                             {issueNotification.messages.map(message => (
                                 <ListItem key={message.id} divider>
                                     <ListItemText
-                                        primary={message.name}
+                                        primary={message.text}
                                         secondary={i18n.t("Sent by: {{sender}}", {
                                             sender: message.sender.displayName,
                                             nsSeparator: false,
