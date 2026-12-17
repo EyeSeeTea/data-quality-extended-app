@@ -85,7 +85,6 @@ export class MetadataD2Repository implements MetadataRepository {
     ): FutureData<MetadataItemWithoutOrgUnits> {
         const codeValues = <T extends Record<string, string>>(obj: T): string[] =>
             Object.values(obj);
-
         const metadata = {
             ...METADATA_FIELDS,
 
@@ -132,26 +131,14 @@ export class MetadataD2Repository implements MetadataRepository {
         const d2Response = this.api.metadata.get(metadata);
 
         return apiToFuture(d2Response).flatMap(metadataRequest => {
-            const metadataIndexed = _.mapValues(
-                metadataRequest,
-                (objs, key: keyof typeof metadata) => {
-                    const objsByCode = _.keyBy(objs, obj => obj.code);
-                    const objsByName = _.keyBy(objs, obj => obj.name);
-                    const dictionary = metadataCodes[key];
+            const metadataIndexed = _.mapValues(metadata, (_query, key: keyof typeof metadata) => {
+                const objs = metadataRequest[key] || [];
+                const objsByCode = _.keyBy(objs, obj => obj.code);
+                const objsByName = _.keyBy(objs, obj => obj.name);
+                const dictionary = metadataCodes[key];
 
-                    if (Array.isArray(dictionary)) {
-                        return dictionary.map(value => {
-                            const obj = objsByCode[value] || objsByName[value];
-                            if (!obj) {
-                                throw new Error(
-                                    `Metadata object not found: ${key}.code/name="${value}"`
-                                );
-                            }
-                            return obj;
-                        });
-                    }
-
-                    return _.mapValues(dictionary, value => {
+                if (Array.isArray(dictionary)) {
+                    return dictionary.map(value => {
                         const obj = objsByCode[value] || objsByName[value];
                         if (!obj) {
                             throw new Error(
@@ -161,7 +148,15 @@ export class MetadataD2Repository implements MetadataRepository {
                         return obj;
                     });
                 }
-            );
+
+                return _.mapValues(dictionary, value => {
+                    const obj = objsByCode[value] || objsByName[value];
+                    if (!obj) {
+                        throw new Error(`Metadata object not found: ${key}.code/name="${value}"`);
+                    }
+                    return obj;
+                });
+            });
 
             return Future.success(metadataIndexed as unknown as MetadataItemWithoutOrgUnits);
         });
@@ -252,6 +247,7 @@ type MetadataCodes = {
         contactEmails: Code;
         comments: Code;
         correlative: Code;
+        conversationId: Code;
         sectionNumber: Code;
     };
     programs: { qualityIssues: Code };
