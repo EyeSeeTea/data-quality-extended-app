@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { QualityAnalysisD2Repository } from "$/data/repositories/QualityAnalysisD2Repository";
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
+import { createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
 import { MockWebServer } from "$/utils/tests/MockWebServer";
 import { getD2APiFromInstance } from "$/utils/d2-api";
@@ -19,7 +20,9 @@ describe("QualityAnalysisD2Repository dataset sections", () => {
     it("saves the selected sections and keeps the rest of the report entry", async () => {
         givenASavedEntry({ sections: [{ id: "outliers", status: "pending" }], notes: "keep me" });
 
-        await whenSaving(createReport({ dataSetSections: ["immunization"] }));
+        await whenSaving(
+            createReport({ sections: [pendingStep("outliers")], dataSetSections: ["immunization"] })
+        );
 
         expect(await savedEntry()).toEqual({
             sections: [{ id: "outliers", status: "pending" }],
@@ -31,7 +34,9 @@ describe("QualityAnalysisD2Repository dataset sections", () => {
     it("saves the selected sections of a report without a saved entry", async () => {
         givenNoSavedEntry();
 
-        await whenSaving(createReport({ dataSetSections: ["immunization"] }));
+        await whenSaving(
+            createReport({ sections: [pendingStep("outliers")], dataSetSections: ["immunization"] })
+        );
 
         expect(await savedEntry()).toEqual({
             sections: [{ id: "outliers", status: "pending" }],
@@ -115,35 +120,15 @@ function givenTrackerAcceptsTheReport() {
     ]);
 }
 
-function createReport(data: { dataSetSections: string[] }): QualityAnalysis {
-    return QualityAnalysis.build({
-        id: reportId,
-        name: "Report",
-        module: {
-            id: "childHealth",
-            name: "Child Health",
-            code: "CH",
-            dataElements: [],
-            disaggregations: [],
-        },
-        startDate: "2025",
-        endDate: "2025",
-        status: "In Progress",
-        lastModification: "",
-        countriesAnalysis: [],
-        sequential: { value: "DQ-1" },
-        sections: [
-            QualityAnalysisSection.create({
-                id: "outliers",
-                name: "Outliers",
-                description: "",
-                issues: [],
-                position: 1,
-                status: "pending",
-            }),
-        ],
-        ...data,
-    }).get();
+function pendingStep(id: string) {
+    return QualityAnalysisSection.create({
+        id: id,
+        name: id,
+        description: "",
+        issues: [],
+        position: 1,
+        status: "pending",
+    });
 }
 
 function whenSaving(report: QualityAnalysis) {

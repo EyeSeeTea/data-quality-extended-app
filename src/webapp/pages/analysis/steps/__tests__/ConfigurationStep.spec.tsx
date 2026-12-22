@@ -8,6 +8,7 @@ import { QualityAnalysisD2Repository } from "$/data/repositories/QualityAnalysis
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { Future } from "$/domain/entities/generic/Future";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
+import { createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { D2Api } from "$/types/d2-api";
 import { getTestCompositionRoot } from "$/CompositionRoot";
 import { getReactComponent } from "$/utils/tests";
@@ -30,7 +31,7 @@ describe("ConfigurationStep", () => {
 });
 
 function givenAReportWithoutSections() {
-    const report = createReport();
+    const report = createReport({ countriesAnalysis: ["spain"] });
     const repository = givenASavedReport(report);
     const context = {
         compositionRoot: getTestCompositionRoot({
@@ -119,26 +120,4 @@ async function savedReport(repository: QualityAnalysisD2Repository): Promise<Qua
     await waitFor(() => verify(repository.save(anything(), anything())).once());
     const [reports] = capture(repository.save).last();
     return reports[0] as QualityAnalysis;
-}
-
-function createReport(): QualityAnalysis {
-    return QualityAnalysis.build({
-        id: "report1",
-        name: "Report",
-        module: {
-            id: "childHealth",
-            name: "Child Health",
-            code: "CH",
-            dataElements: [],
-            disaggregations: [],
-        },
-        startDate: "2025",
-        endDate: "2025",
-        status: "In Progress",
-        lastModification: "",
-        countriesAnalysis: ["spain"],
-        dataSetSections: [],
-        sections: [],
-        sequential: { value: "DQ-1" },
-    }).get();
 }
