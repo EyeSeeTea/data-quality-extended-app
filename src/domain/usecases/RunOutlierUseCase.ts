@@ -9,6 +9,7 @@ import { UCIssue } from "./common/UCIssue";
 import { UCAnalysis } from "./common/UCAnalysis";
 import { QualityAnalysisIssue } from "$/domain/entities/QualityAnalysisIssue";
 import { MetadataItem } from "$/domain/entities/MetadataItem";
+import _ from "$/domain/entities/generic/Collection";
 
 export class RunOutlierUseCase {
     private issueUseCase: UCIssue;
@@ -26,13 +27,7 @@ export class RunOutlierUseCase {
         return this.analysisUseCase
             .getById(options.qualityAnalysisId, options.metadata)
             .flatMap(analysis => {
-                return this.getOutliers(
-                    options,
-                    analysis.startDate,
-                    analysis.endDate,
-                    analysis.countriesAnalysis,
-                    analysis.module.id
-                ).flatMap(outliers => {
+                return this.getOutliers(options, analysis).flatMap(outliers => {
                     return this.issueUseCase
                         .getTotalIssuesBySection(analysis, options.sectionId, options.metadata)
                         .flatMap(totalIssues => {
@@ -60,19 +55,29 @@ export class RunOutlierUseCase {
 
     private getOutliers(
         options: RunOutlierUseCaseOptions,
-        startDate: string,
-        endDate: string,
-        countryIds: Id[],
-        moduleId: Id
+        analysis: QualityAnalysis
     ): FutureData<Outlier[]> {
         return this.outlierRepository.export({
             algorithm: options.algorithm,
-            countryIds: countryIds,
-            endDate: endDate,
-            startDate: startDate,
-            moduleId: moduleId,
+            countryIds: analysis.countriesAnalysis,
+            endDate: analysis.endDate,
+            startDate: analysis.startDate,
+            moduleId: analysis.module.id,
+            dataElementIds: this.getSelectedDataElementIds(analysis, options.metadata),
             threshold: options.threshold,
         });
+    }
+
+    private getSelectedDataElementIds(analysis: QualityAnalysis, metadata: MetadataItem): Id[] {
+        const dataSet = metadata.dataSets.find(dataSet => dataSet.id === analysis.module.id);
+        const selectedSections =
+            dataSet?.sections.filter(section => analysis.dataSetSections.includes(section.id)) ??
+            [];
+
+        return _(selectedSections)
+            .flatMap(section => _(section.dataElements.map(dataElement => dataElement.id)))
+            .uniq()
+            .value();
     }
 
     private generateIssuesFromOutliers(

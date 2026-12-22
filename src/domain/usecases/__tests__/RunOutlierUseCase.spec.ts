@@ -1,0 +1,95 @@
+import { anything, capture, instance, mock, when } from "ts-mockito";
+import { describe, expect, it } from "vitest";
+
+import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
+import { Future } from "$/domain/entities/generic/Future";
+import { MetadataItem } from "$/domain/entities/MetadataItem";
+import { createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
+import { Id } from "$/domain/entities/Ref";
+import { IssueRepository } from "$/domain/repositories/IssueRepository";
+import { OutlierRepository } from "$/domain/repositories/OutlierRepository";
+import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
+import { RunOutlierUseCase } from "$/domain/usecases/RunOutlierUseCase";
+
+describe("RunOutlierUseCase", () => {
+    it("analyses only the data elements of the selected sections", async () => {
+        const metadata = givenADataSetWithSections({
+            immunization: ["bcg", "measles"],
+            nutrition: ["weight"],
+            malaria: ["bednets"],
+        });
+        const { useCase, outlierRepository } = givenAReport({
+            selected: ["immunization", "nutrition"],
+        });
+
+        await whenRunningOutliers(useCase, metadata);
+
+        expect(analysedDataElements(outlierRepository)).toEqual(["bcg", "measles", "weight"]);
+    });
+
+    it("does not restrict the data elements when no section is selected", async () => {
+        const metadata = givenADataSetWithSections({
+            immunization: ["bcg", "measles"],
+            nutrition: ["weight"],
+        });
+        const { useCase, outlierRepository } = givenAReport({ selected: [] });
+
+        await whenRunningOutliers(useCase, metadata);
+
+        expect(analysedDataElements(outlierRepository)).toEqual([]);
+    });
+});
+
+function givenADataSetWithSections(dataElementsBySection: Record<Id, Id[]>): MetadataItem {
+    const sections = Object.entries(dataElementsBySection).map(([sectionId, dataElementIds]) => ({
+        id: sectionId,
+        name: sectionId,
+        dataElements: dataElementIds.map(id => ({ id })),
+    }));
+
+    return {
+        ...createMetadata(),
+        dataSets: [{ id: "childHealth", name: "Child Health", code: "CH", sections }],
+    };
+}
+
+function givenAReport(options: { selected: Id[] }) {
+    const analysisRepository = mock<QualityAnalysisRepository>();
+    when(analysisRepository.getById(anything(), anything())).thenReturn(
+        Future.success(createReport({ dataSetSections: options.selected }))
+    );
+    when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
+
+    const issueRepository = mock<IssueRepository>();
+    when(issueRepository.get(anything())).thenReturn(
+        Future.success({ rows: [], pagination: { page: 1, pageSize: 10, pageCount: 1, total: 0 } })
+    );
+
+    const outlierRepository = mock<OutlierRepository>();
+    when(outlierRepository.export(anything())).thenReturn(Future.success([]));
+
+    const useCase = new RunOutlierUseCase(
+        instance(outlierRepository),
+        instance(analysisRepository),
+        instance(issueRepository)
+    );
+
+    return { useCase, outlierRepository };
+}
+
+function whenRunningOutliers(useCase: RunOutlierUseCase, metadata: MetadataItem) {
+    return useCase
+        .execute({
+            qualityAnalysisId: "report1",
+            algorithm: "Z_SCORE",
+            threshold: "3",
+            sectionId: "outliers",
+            metadata: metadata,
+        })
+        .toPromise();
+}
+
+function analysedDataElements(outlierRepository: OutlierRepository) {
+    const [options] = capture(outlierRepository.export).last();
+    return options.dataElementIds;
+}

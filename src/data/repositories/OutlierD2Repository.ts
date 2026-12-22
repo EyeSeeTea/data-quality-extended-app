@@ -11,14 +11,17 @@ export class OutlierD2Repository implements OutlierRepository {
     export(options: OutlierOptions): FutureData<Outlier[]> {
         // https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-240/data-validation.html#request-query-parameters
         // The endpoint expects either `ds` (analyze every DE in the data set)
-        // or `de` (analyze specific DEs); when both are sent, `de` is silently ignored
-        // Omitting `ds` returns error E2200.
+        // or `dx` (analyze specific DEs); when both are sent, `dx` is silently ignored
+        // Omitting both returns error E2200.
+        const hasDataElements = options.dataElementIds.length > 0;
+
         return apiToFuture(
             this.api.request<D2OutlierResponse>({
                 method: "get",
                 url: "/outlierDetection",
                 params: {
-                    ds: options.moduleId,
+                    ds: hasDataElements ? undefined : options.moduleId,
+                    dx: hasDataElements ? options.dataElementIds : undefined,
                     ou: options.countryIds,
                     startDate: /^\d{4}$/.test(options.startDate)
                         ? `${options.startDate}-01-01`
