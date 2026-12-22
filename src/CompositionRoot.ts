@@ -94,7 +94,7 @@ import { GetIssueNotificationsUseCase } from "$/domain/usecases/GetIssueNotifica
 
 export type CompositionRoot = ReturnType<typeof getCompositionRoot>;
 
-type Repositories = {
+export type Repositories = {
     usersRepository: UserRepository;
     qualityAnalysisRepository: QualityAnalysisRepository;
     metadataRepository: MetadataRepository;
@@ -277,7 +277,7 @@ export function getWebappCompositionRoot(api: D2Api) {
     return getCompositionRoot(repositories);
 }
 
-export function getTestCompositionRoot() {
+export function getTestCompositionRoot(repositoriesToOverwrite?: Partial<Repositories>) {
     const repositories: Repositories = {
         usersRepository: new UserTestRepository(),
         qualityAnalysisRepository: new QualityAnalysisTestRepository(),
@@ -301,5 +301,5 @@ export function getTestCompositionRoot() {
         userGroupRepository: new UserGroupTestRepository(),
     };
 
-    return getCompositionRoot(repositories);
+    return getCompositionRoot({ ...repositories, ...repositoriesToOverwrite });
 }

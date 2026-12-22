@@ -11227,6 +11227,7 @@ __metadata:
     source-map-explorer: "npm:^2.5.3"
     styled-components: "npm:5.3.5"
     styled-jsx: "npm:3.4.5"
+    ts-mockito: "npm:^2.6.1"
     ts-node: "npm:^10.9.1"
     ts-prune: "npm:^0.10.3"
     typed-immutable-map: "npm:^0.1.1"
@@ -20807,6 +20808,15 @@ __metadata:
   dependencies:
     utf8-byte-length: "npm:^1.0.1"
   checksum: 10c0/af2b431fc4314f119b551e5fccfad49d4c0ef82e13ba9ca61be6567801195b08e732ce9643542e8ad1b3df44f3df2d7345b3dd34f723954b6bb43a14584d6b3c
+  languageName: node
+  linkType: hard
+
+"ts-mockito@npm:^2.6.1":
+  version: 2.6.1
+  resolution: "ts-mockito@npm:2.6.1"
+  dependencies:
+    lodash: "npm:^4.17.5"
+  checksum: 10c0/861125f4d44ed8e9506067f95b6c9ff83e3d62d849a475b7229e1913d17657f34936f448f8af9f8070c0307946b81c83ca4a97e267022159c0f96de72379f522
   languageName: node
   linkType: hard
 
