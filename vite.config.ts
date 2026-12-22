@@ -5,6 +5,9 @@ import checker from "vite-plugin-checker";
 import nodePolyfills from "vite-plugin-node-stdlib-browser";
 import * as path from "path";
 
+// Vite inlines these in the public bundle. Never add credentials here.
+const publicEnvVars: string[] = [];
+
 export default ({ mode }) => {
     const env = { ...process.env, ...loadEnv(mode, process.cwd()) };
     const proxy = getProxy(env);
@@ -31,6 +34,7 @@ export default ({ mode }) => {
             port: parseInt(env.VITE_PORT),
             proxy: proxy,
         },
+        envPrefix: publicEnvVars,
         resolve: {
             alias: {
                 $: path.resolve(__dirname, "./src"),
