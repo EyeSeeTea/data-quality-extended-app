@@ -4,6 +4,11 @@ import { FutureData, apiToFuture } from "$/data/api-futures";
 import { Id, Period } from "$/domain/entities/Ref";
 import { Outlier } from "$/domain/entities/Outlier";
 import { Maybe } from "$/utils/ts-utils";
+import { Future } from "$/domain/entities/generic/Future";
+import _ from "$/domain/entities/generic/Collection";
+
+/* Keeps the URL short */
+const DATA_ELEMENTS_PER_REQUEST = 100;
 
 export class OutlierD2Repository implements OutlierRepository {
     constructor(private api: D2Api) {}
@@ -13,15 +18,28 @@ export class OutlierD2Repository implements OutlierRepository {
         // The endpoint expects either `ds` (analyze every DE in the data set)
         // or `dx` (analyze specific DEs); when both are sent, `dx` is silently ignored
         // Omitting both returns error E2200.
-        const hasDataElements = options.dataElementIds.length > 0;
+        if (!options.dataElementIds) {
+            return this.requestOutliers({ ds: options.moduleId }, options);
+        }
 
+        const requests = _(options.dataElementIds)
+            .chunk(DATA_ELEMENTS_PER_REQUEST)
+            .map(ids => this.requestOutliers({ dx: ids }, options))
+            .value();
+
+        return Future.sequential(requests).map(outliersByRequest => outliersByRequest.flat());
+    }
+
+    private requestOutliers(
+        scope: { ds: Maybe<Id> } | { dx: Id[] },
+        options: OutlierOptions
+    ): FutureData<Outlier[]> {
         return apiToFuture(
             this.api.request<D2OutlierResponse>({
                 method: "get",
                 url: "/outlierDetection",
                 params: {
-                    ds: hasDataElements ? undefined : options.moduleId,
-                    dx: hasDataElements ? options.dataElementIds : undefined,
+                    ...scope,
                     ou: options.countryIds,
                     startDate: /^\d{4}$/.test(options.startDate)
                         ? `${options.startDate}-01-01`

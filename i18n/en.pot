@@ -467,3 +467,6 @@ msgstr ""
 
 msgid "Last Modification"
 msgstr ""
+
+msgid "The selected dataset sections have no numeric data elements"
+msgstr ""

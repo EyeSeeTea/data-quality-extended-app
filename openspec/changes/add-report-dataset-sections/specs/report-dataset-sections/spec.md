@@ -45,8 +45,8 @@ The system SHALL detect outliers only on the data elements of the selected secti
 - **WHEN** the user runs Outliers on a report with no saved sections, including reports created before this change
 - **THEN** the whole dataset is analysed
 
-#### Scenario: Selected sections have no data elements
-- **WHEN** none of the selected sections exists or has data elements
+#### Scenario: Selected sections have no numeric data elements
+- **WHEN** none of the selected sections exists or has numeric data elements
 - **THEN** the run fails with an error and the whole dataset is not analysed
 
 #### Scenario: Large selection

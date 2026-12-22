@@ -9,8 +9,8 @@ export interface OutlierRepository {
 
 export type OutlierOptions = {
     moduleId: Maybe<Id>;
-    /** Data elements to analyse. Empty means every data element of the module. */
-    dataElementIds: Id[];
+    /** Data elements to analyse. `undefined` means every data element of the module. */
+    dataElementIds: Maybe<Id[]>;
     countryIds: Id[];
     startDate: string;
     endDate: string;

@@ -9,7 +9,9 @@ import { UCIssue } from "./common/UCIssue";
 import { UCAnalysis } from "./common/UCAnalysis";
 import { QualityAnalysisIssue } from "$/domain/entities/QualityAnalysisIssue";
 import { MetadataItem } from "$/domain/entities/MetadataItem";
-import _ from "$/domain/entities/generic/Collection";
+import { getSelectedDataElementIds } from "$/domain/entities/DataSet";
+import { Future } from "$/domain/entities/generic/Future";
+import i18n from "$/utils/i18n";
 
 export class RunOutlierUseCase {
     private issueUseCase: UCIssue;
@@ -57,29 +59,26 @@ export class RunOutlierUseCase {
         options: RunOutlierUseCaseOptions,
         analysis: QualityAnalysis
     ): FutureData<Outlier[]> {
+        const dataSet = options.metadata.dataSets.find(
+            dataSet => dataSet.id === analysis.module.id
+        );
+        const dataElementIds = getSelectedDataElementIds(dataSet, analysis.dataSetSections);
+
+        if (dataElementIds?.length === 0) {
+            return Future.error(
+                new Error(i18n.t("The selected dataset sections have no numeric data elements"))
+            );
+        }
+
         return this.outlierRepository.export({
             algorithm: options.algorithm,
             countryIds: analysis.countriesAnalysis,
             endDate: analysis.endDate,
             startDate: analysis.startDate,
             moduleId: analysis.module.id,
-            dataElementIds: this.getSelectedDataElementIds(analysis, options.metadata),
+            dataElementIds,
             threshold: options.threshold,
         });
-    }
-
-    private getSelectedDataElementIds(analysis: QualityAnalysis, metadata: MetadataItem): Id[] {
-        const dataSet = metadata.dataSets.find(dataSet => dataSet.id === analysis.module.id);
-        const selectedSections =
-            dataSet?.sections.filter(section => analysis.dataSetSections.includes(section.id)) ??
-            [];
-
-        return _(selectedSections)
-            .flatMap(section => _(section.dataElements))
-            .filter(dataElement => dataElement.isNumeric)
-            .map(dataElement => dataElement.id)
-            .uniq()
-            .value();
     }
 
     private generateIssuesFromOutliers(

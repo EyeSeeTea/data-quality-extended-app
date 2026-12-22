@@ -478,3 +478,6 @@ msgstr ""
 
 #~ msgid "Hello {{name}}"
 #~ msgstr "Hola {{name}}"
+
+msgid "The selected dataset sections have no numeric data elements"
+msgstr "Las secciones del dataset elegidas no tienen elementos de datos numéricos"

@@ -1,4 +1,4 @@
-import { anything, capture, instance, mock, when } from "ts-mockito";
+import { anything, capture, instance, mock, verify, when } from "ts-mockito";
 import { describe, expect, it } from "vitest";
 
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
@@ -27,6 +27,20 @@ describe("RunOutlierUseCase", () => {
         expect(analysedDataElements(outlierRepository)).toEqual(["bcg", "measles", "weight"]);
     });
 
+    it("analyses once a data element that is in several selected sections", async () => {
+        const metadata = givenADataSetWithSections({
+            immunization: ["bcg", "weight"],
+            nutrition: ["weight"],
+        });
+        const { useCase, outlierRepository } = givenAReport({
+            selected: ["immunization", "nutrition"],
+        });
+
+        await whenRunningOutliers(useCase, metadata);
+
+        expect(analysedDataElements(outlierRepository)).toEqual(["bcg", "weight"]);
+    });
+
     it("leaves out the data elements that are not numeric", async () => {
         const metadata = givenADataSetWithSections({
             immunization: ["bcg", textual("remarks")],
@@ -47,9 +61,36 @@ describe("RunOutlierUseCase", () => {
 
         await whenRunningOutliers(useCase, metadata);
 
-        expect(analysedDataElements(outlierRepository)).toEqual([]);
+        expect(analysedDataElements(outlierRepository)).toBeUndefined();
+    });
+
+    it("fails without analysing anything if the selected sections have no numeric data elements", async () => {
+        const metadata = givenADataSetWithSections({
+            immunization: ["bcg", "measles"],
+            comments: [textual("remarks")],
+        });
+        const { useCase, outlierRepository } = givenAReport({ selected: ["comments"] });
+
+        const result = whenRunningOutliers(useCase, metadata);
+
+        await expect(result).rejects.toThrow(noNumericDataElements);
+        expectNothingAnalysed(outlierRepository);
+    });
+
+    it("fails without analysing anything if none of the selected sections exists", async () => {
+        const metadata = givenADataSetWithSections({
+            immunization: ["bcg", "measles"],
+        });
+        const { useCase, outlierRepository } = givenAReport({ selected: ["removedSection"] });
+
+        const result = whenRunningOutliers(useCase, metadata);
+
+        await expect(result).rejects.toThrow(noNumericDataElements);
+        expectNothingAnalysed(outlierRepository);
     });
 });
+
+const noNumericDataElements = "The selected dataset sections have no numeric data elements";
 
 type TestDataElement = Id | { id: Id; isNumeric: false };
 
@@ -108,6 +149,10 @@ function whenRunningOutliers(useCase: RunOutlierUseCase, metadata: MetadataItem)
             metadata: metadata,
         })
         .toPromise();
+}
+
+function expectNothingAnalysed(outlierRepository: OutlierRepository) {
+    verify(outlierRepository.export(anything())).never();
 }
 
 function analysedDataElements(outlierRepository: OutlierRepository) {
