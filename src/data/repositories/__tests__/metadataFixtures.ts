@@ -14,8 +14,16 @@ export function createMetadata(): MetadataItem {
             {
                 ...ref("childHealth"),
                 sections: [
-                    { id: "immunization", name: "Immunization", dataElements: [{ id: "bcg" }] },
-                    { id: "nutrition", name: "Nutrition", dataElements: [{ id: "weight" }] },
+                    {
+                        id: "immunization",
+                        name: "Immunization",
+                        dataElements: [{ id: "bcg", isNumeric: true }],
+                    },
+                    {
+                        id: "nutrition",
+                        name: "Nutrition",
+                        dataElements: [{ id: "weight", isNumeric: true }],
+                    },
                 ],
             },
         ],

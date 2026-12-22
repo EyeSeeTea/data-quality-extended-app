@@ -37,6 +37,10 @@ The system SHALL detect outliers only on the data elements of the selected secti
 - **WHEN** the user runs Outliers with some sections selected
 - **THEN** issues are created only for data elements of those sections
 
+#### Scenario: Sections with data elements that are not numeric
+- **WHEN** the selected sections also contain text or yes/no data elements
+- **THEN** only their numeric data elements are analysed and the run does not fail
+
 #### Scenario: No selection
 - **WHEN** the user runs Outliers on a report with no saved sections, including reports created before this change
 - **THEN** the whole dataset is analysed

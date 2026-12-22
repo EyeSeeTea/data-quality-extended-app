@@ -27,6 +27,17 @@ describe("RunOutlierUseCase", () => {
         expect(analysedDataElements(outlierRepository)).toEqual(["bcg", "measles", "weight"]);
     });
 
+    it("leaves out the data elements that are not numeric", async () => {
+        const metadata = givenADataSetWithSections({
+            immunization: ["bcg", textual("remarks")],
+        });
+        const { useCase, outlierRepository } = givenAReport({ selected: ["immunization"] });
+
+        await whenRunningOutliers(useCase, metadata);
+
+        expect(analysedDataElements(outlierRepository)).toEqual(["bcg"]);
+    });
+
     it("does not restrict the data elements when no section is selected", async () => {
         const metadata = givenADataSetWithSections({
             immunization: ["bcg", "measles"],
@@ -40,11 +51,21 @@ describe("RunOutlierUseCase", () => {
     });
 });
 
-function givenADataSetWithSections(dataElementsBySection: Record<Id, Id[]>): MetadataItem {
-    const sections = Object.entries(dataElementsBySection).map(([sectionId, dataElementIds]) => ({
+type TestDataElement = Id | { id: Id; isNumeric: false };
+
+function textual(id: Id): TestDataElement {
+    return { id, isNumeric: false };
+}
+
+function givenADataSetWithSections(
+    dataElementsBySection: Record<Id, TestDataElement[]>
+): MetadataItem {
+    const sections = Object.entries(dataElementsBySection).map(([sectionId, dataElements]) => ({
         id: sectionId,
         name: sectionId,
-        dataElements: dataElementIds.map(id => ({ id })),
+        dataElements: dataElements.map(dataElement =>
+            typeof dataElement === "string" ? { id: dataElement, isNumeric: true } : dataElement
+        ),
     }));
 
     return {

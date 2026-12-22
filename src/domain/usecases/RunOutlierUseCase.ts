@@ -75,7 +75,9 @@ export class RunOutlierUseCase {
             [];
 
         return _(selectedSections)
-            .flatMap(section => _(section.dataElements.map(dataElement => dataElement.id)))
+            .flatMap(section => _(section.dataElements))
+            .filter(dataElement => dataElement.isNumeric)
+            .map(dataElement => dataElement.id)
             .uniq()
             .value();
     }

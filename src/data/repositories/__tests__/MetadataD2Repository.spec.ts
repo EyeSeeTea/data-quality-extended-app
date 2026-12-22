@@ -57,20 +57,20 @@ describe("MetadataD2Repository.get", () => {
     afterEach(() => mockWebServer.resetHandlers());
     afterAll(() => mockWebServer.close());
 
-    it("returns each dataset with its sections in their order, with their data elements", async () => {
+    it("returns each dataset with its sections in their order, telling the numeric data elements", async () => {
         givenAProgramWithADataSet({
             sections: [
                 {
                     id: "nutrition",
                     displayName: "Nutrition",
                     sortOrder: 2,
-                    dataElements: ["weight"],
+                    dataElements: { weight: "PERCENTAGE" },
                 },
                 {
                     id: "immunization",
                     displayName: "Immunization",
                     sortOrder: 1,
-                    dataElements: ["bcg", "measles"],
+                    dataElements: { bcg: "INTEGER_ZERO_OR_POSITIVE", remarks: "LONG_TEXT" },
                 },
             ],
         });
@@ -86,16 +86,28 @@ describe("MetadataD2Repository.get", () => {
                     {
                         id: "immunization",
                         name: "Immunization",
-                        dataElements: ids("bcg", "measles"),
+                        dataElements: [
+                            { id: "bcg", isNumeric: true },
+                            { id: "remarks", isNumeric: false },
+                        ],
                     },
-                    { id: "nutrition", name: "Nutrition", dataElements: ids("weight") },
+                    {
+                        id: "nutrition",
+                        name: "Nutrition",
+                        dataElements: [{ id: "weight", isNumeric: true }],
+                    },
                 ],
             },
         ]);
     });
 });
 
-type D2Section = { id: string; displayName: string; sortOrder: number; dataElements: string[] };
+type D2Section = {
+    id: string;
+    displayName: string;
+    sortOrder: number;
+    dataElements: Record<string, string>;
+};
 
 function givenAProgramWithADataSet(dataSet: { sections: D2Section[] }) {
     const programCodes = {
@@ -109,7 +121,10 @@ function givenAProgramWithADataSet(dataSet: { sections: D2Section[] }) {
         code: "CH",
         sections: dataSet.sections.map(section => ({
             ...section,
-            dataElements: ids(...section.dataElements),
+            dataElements: Object.entries(section.dataElements).map(([id, valueType]) => ({
+                id,
+                valueType,
+            })),
         })),
     };
 
@@ -144,8 +159,4 @@ function givenAProgramWithADataSet(dataSet: { sections: D2Section[] }) {
 function whenGettingTheMetadata() {
     const api = getD2APiFromInstance({ type: "local", url: "http://dhis2.test" });
     return new MetadataD2Repository(api).get("TEST").toPromise();
-}
-
-function ids(...values: string[]) {
-    return values.map(id => ({ id }));
 }

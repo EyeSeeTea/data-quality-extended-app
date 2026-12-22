@@ -5,5 +5,9 @@ export type DataSet = NamedCodeRef & {
 };
 
 export type DataSetSection = NamedRef & {
-    dataElements: Ref[];
+    dataElements: DataSetDataElement[];
+};
+
+export type DataSetDataElement = Ref & {
+    isNumeric: boolean;
 };

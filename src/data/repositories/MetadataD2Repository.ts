@@ -10,6 +10,16 @@ import { Code, Id, NamedCodeRef, Ref } from "$/domain/entities/Ref";
 import { DataSet } from "$/domain/entities/DataSet";
 import { DATA_QUALITY_NAMESPACE } from "$/data/common/DataStoreConfig";
 
+const NUMERIC_VALUE_TYPES = [
+    "NUMBER",
+    "UNIT_INTERVAL",
+    "PERCENTAGE",
+    "INTEGER",
+    "INTEGER_POSITIVE",
+    "INTEGER_NEGATIVE",
+    "INTEGER_ZERO_OR_POSITIVE",
+];
+
 const METADATA_FIELDS = {
     trackedEntityTypes: {
         fields: { id: true, name: true, code: true },
@@ -19,7 +29,12 @@ const METADATA_FIELDS = {
             id: true,
             name: true,
             code: true,
-            sections: { id: true, displayName: true, sortOrder: true, dataElements: { id: true } },
+            sections: {
+                id: true,
+                displayName: true,
+                sortOrder: true,
+                dataElements: { id: true, valueType: true },
+            },
         },
     },
     trackedEntityAttributes: {
@@ -97,7 +112,10 @@ export class MetadataD2Repository implements MetadataRepository {
                 .map(d2Section => ({
                     id: d2Section.id,
                     name: d2Section.displayName,
-                    dataElements: d2Section.dataElements.map(({ id }) => ({ id })),
+                    dataElements: d2Section.dataElements.map(({ id, valueType }) => ({
+                        id,
+                        isNumeric: NUMERIC_VALUE_TYPES.includes(valueType),
+                    })),
                 }))
                 .value(),
         }));
@@ -244,7 +262,12 @@ type MetadataItemWithoutOrgUnits = Omit<MetadataItem, "organisationUnits" | "dat
 };
 
 type D2DataSet = NamedCodeRef & {
-    sections: { id: Id; displayName: string; sortOrder: number; dataElements: Ref[] }[];
+    sections: {
+        id: Id;
+        displayName: string;
+        sortOrder: number;
+        dataElements: (Ref & { valueType: string })[];
+    }[];
 };
 
 type MetadataCodes = {
