@@ -11,6 +11,7 @@ function createQualityAnalysis(data: Partial<QualityAnalysisAttrs>) {
         name: data.name || "",
         startDate: "2021-01-01",
         sections: [],
+        dataSetSections: [],
         lastModification: "",
         countriesAnalysis: [],
         sequential: { value: "0000001" },

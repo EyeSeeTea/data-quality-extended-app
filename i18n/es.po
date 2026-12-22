@@ -131,6 +131,9 @@ msgstr ""
 msgid "Module"
 msgstr ""
 
+msgid "Dataset sections"
+msgstr "Secciones del dataset"
+
 msgid "Save Config Analysis"
 msgstr ""
 

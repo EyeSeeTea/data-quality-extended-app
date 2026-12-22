@@ -309,6 +309,7 @@ export class QualityAnalysisD2Repository implements QualityAnalysisRepository {
                         return {
                             id: id,
                             extraInfo: this.getSectionsInfoFromStorage(programStages, d2Response),
+                            dataSetSections: d2Response?.dataSetSections ?? [],
                         };
                     }
                 );
@@ -348,16 +349,15 @@ export class QualityAnalysisD2Repository implements QualityAnalysisRepository {
                 const sections = qAnalysis.sections.map(section => {
                     return { id: section.id, status: section.status };
                 });
-                return apiToFuture(
-                    dataStore.save(qualityId, { sections: sections }).map(response => {
-                        if (response.status >= 400) {
-                            return Future.error(
-                                new Error(`Cannot save section for TEI: ${qualityId}`)
-                            );
-                        } else {
-                            return Future.success(undefined);
-                        }
-                    })
+                return apiToFuture(dataStore.get<Maybe<D2AnalysisDataStore>>(qualityId)).flatMap(
+                    savedEntry => {
+                        const entry: D2AnalysisDataStore = {
+                            ...savedEntry,
+                            sections: sections,
+                            dataSetSections: qAnalysis.dataSetSections,
+                        };
+                        return apiToFuture(dataStore.save(qualityId, entry));
+                    }
                 );
             })
             .compact()
@@ -706,6 +706,7 @@ export class QualityAnalysisD2Repository implements QualityAnalysisRepository {
                 attributesById.get(this.getIdOrThrow(metadata.trackedEntityAttributes.endDate.id))
             ),
             sections: sections,
+            dataSetSections: sectionsInfo?.dataSetSections ?? [],
             module: module,
             startDate: this.getValueOrDefault(
                 attributesById.get(this.getIdOrThrow(metadata.trackedEntityAttributes.startDate.id))
@@ -772,6 +773,6 @@ export class QualityAnalysisD2Repository implements QualityAnalysisRepository {
     }
 }
 
-type D2AnalysisDataStore = { sections: SectionInfo[] };
+type D2AnalysisDataStore = { sections: SectionInfo[]; dataSetSections?: Id[] };
 type SectionInfo = { id: Id; status: string };
-type AnalysisSectionStatus = { id: Id; extraInfo: Maybe<SectionInfo[]> };
+type AnalysisSectionStatus = { id: Id; extraInfo: Maybe<SectionInfo[]>; dataSetSections: Id[] };

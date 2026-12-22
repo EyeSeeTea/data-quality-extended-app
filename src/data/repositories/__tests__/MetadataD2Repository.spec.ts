@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+// @vitest-environment node
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { MetadataD2Repository } from "$/data/repositories/MetadataD2Repository";
 import { D2Api } from "$/types/d2-api";
+import { getD2APiFromInstance } from "$/utils/d2-api";
+import { MockWebServer } from "$/utils/tests/MockWebServer";
 
 const codes = {
     trackedEntityTypes: { dataQuality: "QUALITY" },
@@ -46,3 +49,103 @@ describe("metadata indexing", () => {
         ).rejects.toThrow('Metadata object not found: trackedEntityTypes.code/name="QUALITY"');
     });
 });
+
+const mockWebServer = new MockWebServer();
+
+describe("MetadataD2Repository.get", () => {
+    beforeAll(() => mockWebServer.start());
+    afterEach(() => mockWebServer.resetHandlers());
+    afterAll(() => mockWebServer.close());
+
+    it("returns each dataset with its sections in their order, with their data elements", async () => {
+        givenAProgramWithADataSet({
+            sections: [
+                {
+                    id: "nutrition",
+                    displayName: "Nutrition",
+                    sortOrder: 2,
+                    dataElements: ["weight"],
+                },
+                {
+                    id: "immunization",
+                    displayName: "Immunization",
+                    sortOrder: 1,
+                    dataElements: ["bcg", "measles"],
+                },
+            ],
+        });
+
+        const metadata = await whenGettingTheMetadata();
+
+        expect(metadata.dataSets).toEqual([
+            {
+                id: "childHealth",
+                name: "Child Health",
+                code: "CH",
+                sections: [
+                    {
+                        id: "immunization",
+                        name: "Immunization",
+                        dataElements: ids("bcg", "measles"),
+                    },
+                    { id: "nutrition", name: "Nutrition", dataElements: ids("weight") },
+                ],
+            },
+        ]);
+    });
+});
+
+type D2Section = { id: string; displayName: string; sortOrder: number; dataElements: string[] };
+
+function givenAProgramWithADataSet(dataSet: { sections: D2Section[] }) {
+    const programCodes = {
+        ...codes,
+        dataSets: ["CH"],
+        trackedEntityTypes: {},
+    };
+    const d2DataSet = {
+        id: "childHealth",
+        name: "Child Health",
+        code: "CH",
+        sections: dataSet.sections.map(section => ({
+            ...section,
+            dataElements: ids(...section.dataElements),
+        })),
+    };
+
+    mockWebServer.addRequestHandlers([
+        {
+            method: "get",
+            endpoint: "*/api/dataStore/data-quality/programs-TEST",
+            httpStatusCode: 200,
+            response: programCodes,
+        },
+        {
+            method: "get",
+            endpoint: "*/api/dataStore/data-quality/steps-TEST",
+            httpStatusCode: 200,
+            response: [],
+        },
+        {
+            method: "get",
+            endpoint: "*/api/organisationUnits",
+            httpStatusCode: 200,
+            response: { organisationUnits: [{ id: "global", name: "Global", code: "GLOBAL" }] },
+        },
+        {
+            method: "get",
+            endpoint: "*/api/metadata",
+            httpStatusCode: 200,
+            response: { dataSets: [d2DataSet] },
+        },
+    ]);
+}
+
+function whenGettingTheMetadata() {
+    const api = getD2APiFromInstance({ type: "local", url: "http://dhis2.test" });
+    return new MetadataD2Repository(api).get("TEST").toPromise();
+}
+
+function ids(...values: string[]) {
+    return values.map(id => ({ id }));
+}

@@ -16,6 +16,8 @@ export interface QualityAnalysisAttrs {
     startDate: string;
     status: QualityAnalysisStatus;
     sections: QualityAnalysisSection[];
+    /** Selected sections of the dataset. Empty means the whole dataset. */
+    dataSetSections: Id[];
     lastModification: string;
     countriesAnalysis: Id[];
     sequential: Sequential;

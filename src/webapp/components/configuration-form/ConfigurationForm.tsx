@@ -1,6 +1,6 @@
 import React from "react";
 import { Button, TextField } from "@material-ui/core";
-import { Dropdown, OrgUnitsSelector } from "@eyeseetea/d2-ui-components";
+import { Dropdown, MultipleDropdown, OrgUnitsSelector } from "@eyeseetea/d2-ui-components";
 
 import i18n from "$/utils/i18n";
 import { useAppContext } from "$/webapp/contexts/app-context";
@@ -44,6 +44,9 @@ export const ConfigurationForm: React.FC<ConfigurationFormProps> = React.memo(pr
 
     const modules = getDefaultModules(metadataItem);
     const moduleItems = modules.map(module => ({ value: module.id, text: module.name }));
+    const dataSet = metadataItem.dataSets.find(dataSet => dataSet.id === formData.module.id);
+    const sectionItems =
+        dataSet?.sections.map(section => ({ value: section.id, text: section.name })) ?? [];
 
     const onFormSubmit = React.useCallback(
         (e: React.FormEvent<HTMLFormElement>) => {
@@ -79,6 +82,10 @@ export const ConfigurationForm: React.FC<ConfigurationFormProps> = React.memo(pr
         setFormData(prev => {
             return QualityAnalysis.build({ ...prev, [attributeName]: value }).get();
         });
+    };
+
+    const onSectionsChange = (dataSetSections: Id[]) => {
+        setFormData(prev => QualityAnalysis.build({ ...prev, dataSetSections }).get());
     };
 
     const onOrgUnitsChange = (value: Id[]) => {
@@ -133,6 +140,14 @@ export const ConfigurationForm: React.FC<ConfigurationFormProps> = React.memo(pr
                         value={formData?.endDate}
                         label={i18n.t("End Date")}
                     />
+
+                    <SectionsDropdown
+                        className="config-form-selector"
+                        items={sectionItems}
+                        onChange={onSectionsChange}
+                        values={formData.dataSetSections}
+                        label={i18n.t("Dataset sections")}
+                    />
                 </DropdownWrapper>
             </FormControlsContainer>
 
@@ -178,6 +193,10 @@ const FormControlsContainer = styled.div`
 const DropdownWrapper = styled.div`
     display: flex;
     gap: 1rem;
+`;
+
+const SectionsDropdown = styled(MultipleDropdown)`
+    min-width: 14rem;
 `;
 
 const StyledTextField = styled(TextField)`
