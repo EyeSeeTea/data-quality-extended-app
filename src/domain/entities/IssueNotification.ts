@@ -1,6 +1,6 @@
 type Message = {
     id: string;
-    name: string;
+    text: string;
     sender: {
         id: string;
         displayName: string;

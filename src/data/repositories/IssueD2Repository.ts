@@ -23,7 +23,12 @@ import {
     buildTrackerEventsResponse,
     buildTrackerResponse,
     getProgramStageIndexById,
+    getEventsFilter,
+    getTrackedEntitiesFilter,
+    getTrackerPagination,
 } from "$/data/common/utils";
+
+type IssueEvent = Pick<D2TrackerEvent, "event" | "programStage" | "dataValues">;
 
 export class IssueD2Repository implements IssueRepository {
     d2DataElement: D2DataElement;
@@ -43,6 +48,7 @@ export class IssueD2Repository implements IssueRepository {
         const filtersParams = this.buildFilters(options.filters, options.metadata);
         return apiToFuture(
             this.api.tracker.events.get({
+                program: options.metadata.programs.qualityIssues.id,
                 programStage: filters.sectionId ? filters.sectionId : undefined,
                 fields: { dataValues: true, event: true, programStage: true },
                 totalPages: true,
@@ -59,7 +65,7 @@ export class IssueD2Repository implements IssueRepository {
                           options.metadata
                       )}:asc,${this.buildOrder(options.sorting, options.metadata)}`,
                 filter: filtersParams,
-                event: filters.id ? filters.id : undefined,
+                ...getEventsFilter(filters.id ? [filters.id] : undefined),
             })
         ).flatMap(d2Response => {
             const instances = buildTrackerEventsResponse(d2Response).instances;
@@ -81,13 +87,7 @@ export class IssueD2Repository implements IssueRepository {
                 categoryOptions: this.d2CategoryOption.getByIds(categoryOptionIds),
             }).flatMap(({ countries, dataElements, categoryOptions }) => {
                 return Future.success({
-                    pagination: {
-                        pageSize: d2Response.pageSize,
-                        // @ts-ignore
-                        pageCount: d2Response.pageCount,
-                        page: d2Response.page,
-                        total: d2Response.total || 0,
-                    },
+                    pagination: getTrackerPagination(d2Response),
                     rows: this.buildIssues(
                         instances,
                         countries,
@@ -102,14 +102,10 @@ export class IssueD2Repository implements IssueRepository {
 
     getById(id: Id, metadata: MetadataItem): FutureData<QualityAnalysisIssue> {
         return apiToFuture(
-            this.api.tracker.events.get({
+            this.api.tracker.events.getById(id, {
                 fields: { dataValues: true, event: true, programStage: true },
-                event: id ? id : undefined,
             })
-        ).flatMap(d2Response => {
-            const d2Event = buildTrackerEventsResponse(d2Response).instances[0];
-            if (!d2Event) return Future.error(new Error(`Cannot found event: ${id}`));
-
+        ).flatMap(d2Event => {
             const orgUnitIds = this.getRelatedIdsFromDataValues(
                 [d2Event],
                 this.getDataElementIdOrThrow("country", metadata)
@@ -150,9 +146,9 @@ export class IssueD2Repository implements IssueRepository {
             this.api.tracker.trackedEntities.get({
                 ouMode: "SELECTED",
                 orgUnit: metadata.organisationUnits.global.id,
-                fields: { trackedEntity: true, enrollments: true },
+                fields: { trackedEntity: true, enrollments: { enrollment: true } },
                 program: metadata.programs.qualityIssues.id,
-                trackedEntity: analysisId,
+                ...getTrackedEntitiesFilter([analysisId]),
             })
         ).flatMap(d2Response => {
             const instances = buildTrackerResponse(d2Response).instances;
@@ -248,7 +244,7 @@ export class IssueD2Repository implements IssueRepository {
     }
 
     private buildIssues(
-        events: D2TrackerEvent[],
+        events: IssueEvent[],
         countries: Country[],
         dataElements: DataElement[],
         categoryOptions: CategoryOption[],
@@ -340,7 +336,9 @@ export class IssueD2Repository implements IssueRepository {
         return option ? new IssueAction(option) : undefined;
     }
 
-    private buildDataElementsById(dataValues: DataValue[]): HashMap<Id, string> {
+    private buildDataElementsById(
+        dataValues: Pick<DataValue, "dataElement" | "value">[]
+    ): HashMap<Id, string> {
         const attributesByPair = _(dataValues)
             .map(a => [a.dataElement, a.value] as [Id, string])
             .value();
@@ -362,7 +360,7 @@ export class IssueD2Repository implements IssueRepository {
         return value || defaultValue || "";
     }
 
-    private getRelatedIdsFromDataValues(events: D2TrackerEvent[], dataElementId: Id): Id[] {
+    private getRelatedIdsFromDataValues(events: IssueEvent[], dataElementId: Id): Id[] {
         const valuesFromEvents = _(events)
             .map(d2Event => {
                 return _(d2Event.dataValues)

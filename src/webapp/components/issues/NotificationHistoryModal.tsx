@@ -6,7 +6,7 @@ import { useAppContext } from "$/webapp/contexts/app-context";
 import { useMetadataItemContext } from "$/webapp/contexts/metadata-item-context";
 import { Maybe } from "$/utils/ts-utils";
 import { IssueNotification } from "$/domain/entities/IssueNotification";
-import { parseQualityAnalysisId } from "$/webapp/components/issues/IssueTable";
+import { parseQualityAnalysisId } from "$/webapp/components/issues/utils";
 
 type NotificationHistoryModalProps = {
     isOpen: boolean;
@@ -36,7 +36,7 @@ export const NotificationHistoryModal: React.FC<NotificationHistoryModalProps> =
                             {issueNotification.messages.map(message => (
                                 <ListItem key={message.id} divider>
                                     <ListItemText
-                                        primary={message.name}
+                                        primary={message.text}
                                         secondary={i18n.t("Sent by: {{sender}}", {
                                             sender: message.sender.displayName,
                                             nsSeparator: false,
