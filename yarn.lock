@@ -4877,16 +4877,34 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@eyeseetea/d2-logger@npm:1.2.0-beta.1":
-  version: 1.2.0-beta.1
-  resolution: "@eyeseetea/d2-logger@npm:1.2.0-beta.1"
+"@eyeseetea/d2-api@npm:1.21.0":
+  version: 1.21.0
+  resolution: "@eyeseetea/d2-api@npm:1.21.0"
+  dependencies:
+    abort-controller: "npm:3.0.0"
+    axios: "npm:1.6.4"
+    axios-mock-adapter: "npm:1.22.0"
+    btoa: "npm:^1.2.1"
+    cross-fetch: "npm:^4.0.0"
+    form-data: "npm:^4.0.0"
+    iconv-lite: "npm:0.6.2"
+    lodash: "npm:4.17.21"
+    qs: "npm:6.9.7"
+  checksum: 10c0/f70c2e34b7a284ccec23ea24869cc764b2607b09a55acdd1b8fea0a19337a729277f5a1a3fdd2cc4bf53539527ed5f04aaf32308d676f5f9cef5cce46ec1f2e4
+  languageName: node
+  linkType: hard
+
+"@eyeseetea/d2-logger@npm:1.3.0":
+  version: 1.3.0
+  resolution: "@eyeseetea/d2-logger@npm:1.3.0"
   dependencies:
     "@babel/runtime": "npm:^7.5.4"
-    "@eyeseetea/d2-api": "npm:1.14.0"
+    "@eyeseetea/d2-api": "npm:1.21.0"
     cmd-ts: "npm:0.13.0"
+    md5: "npm:2.3.0"
     real-cancellable-promise: "npm:^1.1.2"
     typed-immutable-map: "npm:0.2.0"
-  checksum: 10c0/e559a2ac7937bb5497460bf1fdd32321858787935e74583184a64206ea8b30080e4472df3b949d6d2b7f6800176bfeb1124adb52eca266794ea0c54cde7a20df
+  checksum: 10c0/d17a9b6c5207abae312f935902096923b7c74e74e67838f1fa345c864c83214c47fe07c6b05e2305459a3632fb65fc723b963306fd720a715d08a5a2dcbfacfc
   languageName: node
   linkType: hard
 
@@ -6755,12 +6773,35 @@ __metadata:
   languageName: node
   linkType: hard
 
+"axios-mock-adapter@npm:1.22.0":
+  version: 1.22.0
+  resolution: "axios-mock-adapter@npm:1.22.0"
+  dependencies:
+    fast-deep-equal: "npm:^3.1.3"
+    is-buffer: "npm:^2.0.5"
+  peerDependencies:
+    axios: ">= 0.17.0"
+  checksum: 10c0/d3c3631fb50116df57d11d604fa2c3dc80e769f0429728f9961c983662f60533a780f73a93fb7b20dae87995e9ae7c340619827267aeed9fdee02aded696d17a
+  languageName: node
+  linkType: hard
+
 "axios@npm:0.19.2":
   version: 0.19.2
   resolution: "axios@npm:0.19.2"
   dependencies:
     follow-redirects: "npm:1.5.10"
   checksum: 10c0/b775abf2db44ea4f182f4c2bfa4bf84a723b86f5aa001f222f12193fa45ba243b7e3f27b66289c6afa51d696402b05c82715fd621a34add5b538e850adcdbce1
+  languageName: node
+  linkType: hard
+
+"axios@npm:1.6.4":
+  version: 1.6.4
+  resolution: "axios@npm:1.6.4"
+  dependencies:
+    follow-redirects: "npm:^1.15.4"
+    form-data: "npm:^4.0.0"
+    proxy-from-env: "npm:^1.1.0"
+  checksum: 10c0/daac697fa1ea9865cb48e9edb7eacd99e8a9214997f2d8e886cb61c380a613e5c270078bfc153ac96206680106c223f005f0e4bf2f3b2ddd88e559ecf970521f
   languageName: node
   linkType: hard
 
@@ -7329,6 +7370,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"charenc@npm:0.0.2":
+  version: 0.0.2
+  resolution: "charenc@npm:0.0.2"
+  checksum: 10c0/a45ec39363a16799d0f9365c8dd0c78e711415113c6f14787a22462ef451f5013efae8a28f1c058f81fc01f2a6a16955f7a5fd0cd56247ce94a45349c89877d8
+  languageName: node
+  linkType: hard
+
 "check-error@npm:^1.0.2":
   version: 1.0.2
   resolution: "check-error@npm:1.0.2"
@@ -7878,6 +7926,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"cross-fetch@npm:^4.0.0":
+  version: 4.1.0
+  resolution: "cross-fetch@npm:4.1.0"
+  dependencies:
+    node-fetch: "npm:^2.7.0"
+  checksum: 10c0/628b134ea27cfcada67025afe6ef1419813fffc5d63d175553efa75a2334522d450300a0f3f0719029700da80e96327930709d5551cf6deb39bb62f1d536642e
+  languageName: node
+  linkType: hard
+
 "cross-spawn@npm:^7.0.2":
   version: 7.0.3
   resolution: "cross-spawn@npm:7.0.3"
@@ -7886,6 +7943,13 @@ __metadata:
     shebang-command: "npm:^2.0.0"
     which: "npm:^2.0.1"
   checksum: 10c0/5738c312387081c98d69c98e105b6327b069197f864a60593245d64c8089c8a0a744e16349281210d56835bb9274130d825a78b2ad6853ca13cfbeffc0c31750
+  languageName: node
+  linkType: hard
+
+"crypt@npm:0.0.2":
+  version: 0.0.2
+  resolution: "crypt@npm:0.0.2"
+  checksum: 10c0/adbf263441dd801665d5425f044647533f39f4612544071b1471962209d235042fb703c27eea2795c7c53e1dfc242405173003f83cf4f4761a633d11f9653f18
   languageName: node
   linkType: hard
 
@@ -8045,7 +8109,7 @@ __metadata:
     "@dhis2/d2-i18n-generate": "npm:1.2.0"
     "@dhis2/ui": "npm:6.12.0"
     "@eyeseetea/d2-api": "npm:1.14.0"
-    "@eyeseetea/d2-logger": "npm:1.2.0-beta.1"
+    "@eyeseetea/d2-logger": "npm:1.3.0"
     "@eyeseetea/d2-ui-components": "npm:2.10.1"
     "@eyeseetea/feedback-component": "npm:0.0.3"
     "@material-ui/core": "npm:4.12.4"
@@ -9605,6 +9669,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"follow-redirects@npm:^1.15.4":
+  version: 1.16.3
+  resolution: "follow-redirects@npm:1.16.3"
+  peerDependenciesMeta:
+    debug:
+      optional: true
+  checksum: 10c0/0ad440d1d921ce8d7e8cbb3a2f25a15e682086209eb49a84cf2f1d5960d0f238b697d5613893f72e7deb9c915f0bc4c7924f04a0e0c5544b8b7d3b797af5121d
+  languageName: node
+  linkType: hard
+
 "font-awesome@npm:4.7.0":
   version: 4.7.0
   resolution: "font-awesome@npm:4.7.0"
@@ -10501,14 +10575,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"is-buffer@npm:^1.1.5":
+"is-buffer@npm:^1.1.5, is-buffer@npm:~1.1.6":
   version: 1.1.6
   resolution: "is-buffer@npm:1.1.6"
   checksum: 10c0/ae18aa0b6e113d6c490ad1db5e8df9bdb57758382b313f5a22c9c61084875c6396d50bbf49315f5b1926d142d74dfb8d31b40d993a383e0a158b15fea7a82234
   languageName: node
   linkType: hard
 
-"is-buffer@npm:^2.0.3":
+"is-buffer@npm:^2.0.3, is-buffer@npm:^2.0.5":
   version: 2.0.5
   resolution: "is-buffer@npm:2.0.5"
   checksum: 10c0/e603f6fced83cf94c53399cff3bda1a9f08e391b872b64a73793b0928be3e5f047f2bcece230edb7632eaea2acdbfcb56c23b33d8a20c820023b230f1485679a
@@ -11715,6 +11789,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"md5@npm:2.3.0":
+  version: 2.3.0
+  resolution: "md5@npm:2.3.0"
+  dependencies:
+    charenc: "npm:0.0.2"
+    crypt: "npm:0.0.2"
+    is-buffer: "npm:~1.1.6"
+  checksum: 10c0/14a21d597d92e5b738255fbe7fe379905b8cb97e0a49d44a20b58526a646ec5518c337b817ce0094ca94d3e81a3313879c4c7b510d250c282d53afbbdede9110
+  languageName: node
+  linkType: hard
+
 "media-typer@npm:0.3.0":
   version: 0.3.0
   resolution: "media-typer@npm:0.3.0"
@@ -12032,7 +12117,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"node-fetch@npm:^2.6.1, node-fetch@npm:^2.6.7":
+"node-fetch@npm:^2.6.1, node-fetch@npm:^2.6.7, node-fetch@npm:^2.7.0":
   version: 2.7.0
   resolution: "node-fetch@npm:2.7.0"
   dependencies:
@@ -12841,6 +12926,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"proxy-from-env@npm:^1.1.0":
+  version: 1.1.0
+  resolution: "proxy-from-env@npm:1.1.0"
+  checksum: 10c0/fe7dd8b1bdbbbea18d1459107729c3e4a2243ca870d26d34c2c1bcd3e4425b7bcc5112362df2d93cc7fb9746f6142b5e272fd1cc5c86ddf8580175186f6ad42b
+  languageName: node
+  linkType: hard
+
 "psl@npm:^1.1.33":
   version: 1.9.0
   resolution: "psl@npm:1.9.0"
@@ -12943,6 +13035,13 @@ __metadata:
   dependencies:
     side-channel: "npm:^1.0.4"
   checksum: 10c0/4e4875e4d7c7c31c233d07a448e7e4650f456178b9dd3766b7cfa13158fdb24ecb8c4f059fa91e820dc6ab9f2d243721d071c9c0378892dcdad86e9e9a27c68f
+  languageName: node
+  linkType: hard
+
+"qs@npm:6.9.7":
+  version: 6.9.7
+  resolution: "qs@npm:6.9.7"
+  checksum: 10c0/d0274b3c2daa9e7b350fb695fc4b5f7a1e65e266d5798a07936975f0848bdca6d7ad41cded19ad4af6a6253b97e43b497e988e728eab7a286f277b6dddfbade4
   languageName: node
   linkType: hard
 
