@@ -3,8 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { QualityAnalysisD2Repository } from "$/data/repositories/QualityAnalysisD2Repository";
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
-import { createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
-import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
+import { aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { MockWebServer } from "$/utils/tests/MockWebServer";
 import { getD2APiFromInstance } from "$/utils/d2-api";
 
@@ -17,15 +16,31 @@ describe("QualityAnalysisD2Repository dataset sections", () => {
     afterEach(() => mockWebServer.resetHandlers());
     afterAll(() => mockWebServer.close());
 
-    it("saves the selected sections and keeps the rest of the report entry", async () => {
-        givenASavedEntry({ sections: [{ id: "outliers", status: "pending" }], notes: "keep me" });
+    it("replaces the step statuses and selected sections and keeps the rest of the entry", async () => {
+        givenASavedEntry({
+            sections: [
+                { id: "outliers", status: "pending" },
+                { id: "validation", status: "pending" },
+            ],
+            dataSetSections: ["nutrition"],
+            notes: "keep me",
+        });
 
         await whenSaving(
-            createReport({ sections: [pendingStep("outliers")], dataSetSections: ["immunization"] })
+            createReport({
+                sections: [
+                    aStep("outliers", "success"),
+                    aStep("validation", "success_with_issues"),
+                ],
+                dataSetSections: ["immunization"],
+            })
         );
 
         expect(await savedEntry()).toEqual({
-            sections: [{ id: "outliers", status: "pending" }],
+            sections: [
+                { id: "outliers", status: "success" },
+                { id: "validation", status: "success_with_issues" },
+            ],
             dataSetSections: ["immunization"],
             notes: "keep me",
         });
@@ -35,7 +50,7 @@ describe("QualityAnalysisD2Repository dataset sections", () => {
         givenNoSavedEntry();
 
         await whenSaving(
-            createReport({ sections: [pendingStep("outliers")], dataSetSections: ["immunization"] })
+            createReport({ sections: [aStep("outliers")], dataSetSections: ["immunization"] })
         );
 
         expect(await savedEntry()).toEqual({
@@ -118,17 +133,6 @@ function givenTrackerAcceptsTheReport() {
             response: { status: "OK" },
         },
     ]);
-}
-
-function pendingStep(id: string) {
-    return QualityAnalysisSection.create({
-        id: id,
-        name: id,
-        description: "",
-        issues: [],
-        position: 1,
-        status: "pending",
-    });
 }
 
 function whenSaving(report: QualityAnalysis) {

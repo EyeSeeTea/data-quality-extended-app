@@ -7,16 +7,20 @@ export function aModule(id: string): Module {
     return { id, name: id, code: id, dataElements: [], disaggregations: [] };
 }
 
-/* A step of a report that has already run */
-export function anExecutedStep(): QualityAnalysisSection {
+export function aStep(id: string, status = "pending"): QualityAnalysisSection {
     return QualityAnalysisSection.create({
-        id: "outliers",
-        name: "Outliers",
+        id: id,
+        name: id,
         description: "",
         issues: [],
         position: 1,
-        status: "success",
+        status: status,
     });
+}
+
+/* A step of a report that has already run */
+export function anExecutedStep(): QualityAnalysisSection {
+    return aStep("outliers", "success");
 }
 
 /* A Child Health report with nothing selected or run; tests override what explains their case */

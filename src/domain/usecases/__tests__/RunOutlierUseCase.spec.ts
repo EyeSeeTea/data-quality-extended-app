@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { Future } from "$/domain/entities/generic/Future";
 import { MetadataItem } from "$/domain/entities/MetadataItem";
-import { createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
+import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
+import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
+import { aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { Id } from "$/domain/entities/Ref";
 import { IssueRepository } from "$/domain/repositories/IssueRepository";
 import { OutlierRepository } from "$/domain/repositories/OutlierRepository";
@@ -88,6 +90,23 @@ describe("RunOutlierUseCase", () => {
         await expect(result).rejects.toThrow(noNumericDataElements);
         expectNothingAnalysed(outlierRepository);
     });
+
+    it("keeps the selected sections and records the step status when it is run", async () => {
+        const metadata = givenADataSetWithSections({
+            immunization: ["bcg"],
+            nutrition: ["weight"],
+        });
+        const { useCase, analysisRepository } = givenAReport({
+            selected: ["immunization"],
+            steps: [aStep("outliers"), aStep("validation")],
+        });
+
+        await whenRunningOutliers(useCase, metadata);
+
+        const saved = savedReport(analysisRepository);
+        expect(saved.dataSetSections).toEqual(["immunization"]);
+        expect(stepStatuses(saved)).toEqual({ outliers: "success", validation: "pending" });
+    });
 });
 
 const noNumericDataElements = "The selected dataset sections have no numeric data elements";
@@ -115,10 +134,12 @@ function givenADataSetWithSections(
     };
 }
 
-function givenAReport(options: { selected: Id[] }) {
+function givenAReport(options: { selected: Id[]; steps?: QualityAnalysisSection[] }) {
     const analysisRepository = mock<QualityAnalysisRepository>();
     when(analysisRepository.getById(anything(), anything())).thenReturn(
-        Future.success(createReport({ dataSetSections: options.selected }))
+        Future.success(
+            createReport({ dataSetSections: options.selected, sections: options.steps ?? [] })
+        )
     );
     when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
 
@@ -136,7 +157,7 @@ function givenAReport(options: { selected: Id[] }) {
         instance(issueRepository)
     );
 
-    return { useCase, outlierRepository };
+    return { useCase, outlierRepository, analysisRepository };
 }
 
 function whenRunningOutliers(useCase: RunOutlierUseCase, metadata: MetadataItem) {
@@ -153,6 +174,17 @@ function whenRunningOutliers(useCase: RunOutlierUseCase, metadata: MetadataItem)
 
 function expectNothingAnalysed(outlierRepository: OutlierRepository) {
     verify(outlierRepository.export(anything())).never();
+}
+
+function savedReport(analysisRepository: QualityAnalysisRepository) {
+    const [reports] = capture(analysisRepository.save).last();
+    const [report] = reports;
+    if (!report) throw new Error("No report was saved");
+    return report;
+}
+
+function stepStatuses(report: QualityAnalysis) {
+    return Object.fromEntries(report.sections.map(step => [step.id, step.status]));
 }
 
 function analysedDataElements(outlierRepository: OutlierRepository) {

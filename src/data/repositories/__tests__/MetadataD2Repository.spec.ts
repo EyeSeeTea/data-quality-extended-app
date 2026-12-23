@@ -81,6 +81,17 @@ describe("MetadataD2Repository.get", () => {
         ]);
     });
 
+    /* The fake server answers the same whatever is asked, so the request is checked on its own */
+    it("asks for the sections of each dataset, their order and their value types", async () => {
+        givenAProgramWithADataSet({ sections: [] });
+
+        await whenGettingTheMetadata();
+
+        expect(requestedDataSetFields()).toContain(
+            "sections[dataElements[id,valueType],displayName,id,sortOrder]"
+        );
+    });
+
     it.each([
         { valueType: "NUMBER", isNumeric: true },
         { valueType: "UNIT_INTERVAL", isNumeric: true },
@@ -175,6 +186,13 @@ function givenADataElement(dataElement: { id: string; valueType: string }) {
 function whenGettingTheMetadata() {
     const api = getD2APiFromInstance({ type: "local", url: "http://dhis2.test" });
     return new MetadataD2Repository(api).get("TEST").toPromise();
+}
+
+function requestedDataSetFields() {
+    const request = mockWebServer.allRequests.find(request =>
+        request.url.pathname.endsWith("/api/metadata")
+    );
+    return request?.url.searchParams.get("dataSets:fields");
 }
 
 function dataElementsOfFirstSection(metadata: MetadataItem) {
