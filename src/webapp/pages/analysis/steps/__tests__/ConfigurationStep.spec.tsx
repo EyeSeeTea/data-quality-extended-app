@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent, { UserEvent } from "@testing-library/user-event";
 import { anything, capture, instance, mock, verify, when } from "ts-mockito";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, Mock, vi } from "vitest";
 
 import { CountryD2Repository } from "$/data/repositories/CountryD2Repository";
 import { QualityAnalysisD2Repository } from "$/data/repositories/QualityAnalysisD2Repository";
@@ -19,6 +19,7 @@ import { getTestCompositionRoot } from "$/CompositionRoot";
 import { getReactComponent } from "$/utils/tests";
 import { AppContextState } from "$/webapp/contexts/app-context";
 import { MetadataItemContext } from "$/webapp/contexts/metadata-item-context";
+import { UpdateAnalysisState } from "$/webapp/pages/analysis/AnalysisPage";
 import { ConfigurationStep } from "$/webapp/pages/analysis/steps/ConfigurationStep";
 
 describe("ConfigurationStep", () => {
@@ -33,6 +34,33 @@ describe("ConfigurationStep", () => {
 
         const saved = await savedReport(repository);
         expect(saved.dataSetSections).toEqual(["Immunization", "Nutrition"]);
+    });
+
+    it("passes the new configuration to the other steps once it is saved", async () => {
+        const metadata = givenTheDataSets({ childHealth: ["Immunization", "Nutrition"] });
+        const { report, context } = givenAReport({ dataSet: "childHealth" });
+        const user = givenAUser();
+        const { updateAnalysis } = await renderConfigurationStep(report, metadata, context);
+
+        await chooseSections(user, ["Nutrition"]);
+        await save(user);
+
+        await screen.findByText("Quality Analysis updated");
+        expect(sectionsPassedOn(updateAnalysis)).toEqual([["Nutrition"]]);
+    });
+
+    it("keeps the previous configuration for the other steps if the save fails", async () => {
+        const metadata = givenTheDataSets({ childHealth: ["Immunization", "Nutrition"] });
+        const { report, repository, context } = givenAReport({ dataSet: "childHealth" });
+        givenTheSaveFails(repository, "Server is down");
+        const user = givenAUser();
+        const { updateAnalysis } = await renderConfigurationStep(report, metadata, context);
+
+        await chooseSections(user, ["Nutrition"]);
+        await save(user);
+
+        await screen.findByText("Server is down");
+        expect(sectionsPassedOn(updateAnalysis)).toEqual([]);
     });
 
     it("shows the sections saved with the report", async () => {
@@ -133,13 +161,19 @@ async function renderConfigurationStep(
     metadata: MetadataItem,
     context: Partial<AppContextState>
 ) {
+    const updateAnalysis = vi.fn<UpdateAnalysisState>();
     getReactComponent(
         <MetadataItemContext.Provider value={{ metadataItem: metadata, setMetadataItem: vi.fn() }}>
-            <ConfigurationStep analysis={report} updateAnalysis={vi.fn()} updateCountry={vi.fn()} />
+            <ConfigurationStep
+                analysis={report}
+                updateAnalysis={updateAnalysis}
+                updateCountry={vi.fn()}
+            />
         </MetadataItemContext.Provider>,
         context
     );
     await waitForTheCountryToBeSelected();
+    return { updateAnalysis };
 }
 
 function givenASavedReport(report: QualityAnalysis) {
@@ -147,6 +181,16 @@ function givenASavedReport(report: QualityAnalysis) {
     when(repository.getById(anything(), anything())).thenReturn(Future.success(report));
     when(repository.save(anything(), anything())).thenReturn(Future.success(undefined));
     return repository;
+}
+
+function givenTheSaveFails(repository: QualityAnalysisD2Repository, message: string) {
+    when(repository.save(anything(), anything())).thenReturn(Future.error(new Error(message)));
+}
+
+function sectionsPassedOn(updateAnalysis: Mock<UpdateAnalysisState>) {
+    return updateAnalysis.mock.calls.map(
+        ([analysis]) => (analysis as QualityAnalysis).dataSetSections
+    );
 }
 
 function givenTheCountryOfTheReport() {
