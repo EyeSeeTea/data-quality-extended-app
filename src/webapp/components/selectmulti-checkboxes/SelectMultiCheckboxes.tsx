@@ -16,15 +16,17 @@ type Props = {
     options: Option[];
     value: string[];
     onChange: (values: string[]) => void;
+    className?: string;
+    disabled?: boolean;
 };
 
 export const SelectMultiCheckboxes: React.FC<Props> = React.memo(
-    ({ onChange, options, value, label }) => {
+    ({ onChange, options, value, label, className, disabled }) => {
         const onChangeSelector = (event: React.ChangeEvent<{ value: unknown }>) => {
             onChange(event.target.value as string[]);
         };
         return (
-            <StyledFormControl>
+            <StyledFormControl className={className} disabled={disabled}>
                 <InputLabel id="mutiple-checkbox-label">{label}</InputLabel>
                 <Select
                     labelId="mutiple-checkbox-label"

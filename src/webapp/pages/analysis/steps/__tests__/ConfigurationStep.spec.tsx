@@ -9,7 +9,11 @@ import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { Future } from "$/domain/entities/generic/Future";
 import { MetadataItem } from "$/domain/entities/MetadataItem";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
-import { aModule, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
+import {
+    aModule,
+    anExecutedStep,
+    createReport,
+} from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { D2Api } from "$/types/d2-api";
 import { getTestCompositionRoot } from "$/CompositionRoot";
 import { getReactComponent } from "$/utils/tests";
@@ -71,6 +75,21 @@ describe("ConfigurationStep", () => {
         expect(saved.module.id).toEqual("reproductiveHealth");
         expect(saved.dataSetSections).toEqual([]);
     });
+
+    it("shows the sections but does not let the user change them once a step has run", async () => {
+        const metadata = givenTheDataSets({ childHealth: ["Immunization", "Nutrition"] });
+        const { report, context } = givenAReport({
+            dataSet: "childHealth",
+            selected: ["Nutrition"],
+            stepRun: true,
+        });
+        const user = givenAUser();
+        await renderConfigurationStep(report, metadata, context);
+
+        expect(await sectionsOfferedToTheKeyboard(user)).toEqual([]);
+        expect(await sectionsOfferedToThePointer(user)).toEqual([]);
+        expect(shownSections()).toEqual("Nutrition");
+    });
 });
 
 function givenAUser(): UserEvent {
@@ -90,8 +109,9 @@ function givenTheDataSets(sectionsByDataSet: Record<string, string[]>): Metadata
     };
 }
 
-function givenAReport(options: { dataSet: string; selected?: string[] }) {
+function givenAReport(options: { dataSet: string; selected?: string[]; stepRun?: boolean }) {
     const report = createReport({
+        sections: options.stepRun ? [anExecutedStep()] : [],
         module: aModule(options.dataSet),
         dataSetSections: options.selected ?? [],
         countriesAnalysis: ["spain"],
@@ -175,6 +195,21 @@ async function chooseSections(user: UserEvent, names: string[]) {
         await user.click(await screen.findByRole("option", { name }));
     }
     await user.keyboard("{Escape}");
+}
+
+async function sectionsOfferedToTheKeyboard(user: UserEvent) {
+    selector("Dataset sections").focus();
+    await user.keyboard("{Enter}");
+    return offeredOptions();
+}
+
+async function sectionsOfferedToThePointer(user: UserEvent) {
+    await user.click(selector("Dataset sections"));
+    return offeredOptions();
+}
+
+function offeredOptions() {
+    return screen.queryAllByRole("option").map(option => option.textContent);
 }
 
 function shownSections() {

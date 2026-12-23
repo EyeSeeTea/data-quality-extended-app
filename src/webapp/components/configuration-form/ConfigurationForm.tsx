@@ -1,6 +1,6 @@
 import React from "react";
 import { Button, TextField } from "@material-ui/core";
-import { Dropdown, MultipleDropdown, OrgUnitsSelector } from "@eyeseetea/d2-ui-components";
+import { Dropdown, OrgUnitsSelector } from "@eyeseetea/d2-ui-components";
 
 import i18n from "$/utils/i18n";
 import { useAppContext } from "$/webapp/contexts/app-context";
@@ -15,6 +15,7 @@ import { Alert } from "@material-ui/lab";
 import { ORG_UNIT_LEVELS, ORG_UNIT_SELECTABLE_LEVELS } from "$/webapp/utils/form";
 import { useMetadataItemContext } from "$/webapp/contexts/metadata-item-context";
 import { useCountriesByIds } from "$/webapp/hooks/useCountriesByIds";
+import { SelectMultiCheckboxes } from "$/webapp/components/selectmulti-checkboxes/SelectMultiCheckboxes";
 
 export function getIdFromCountriesPaths(paths: string[]): string[] {
     return _(paths)
@@ -138,11 +139,12 @@ export const ConfigurationForm: React.FC<ConfigurationFormProps> = React.memo(pr
 
                     {sectionItems.length > 0 && (
                         <SectionsDropdown
-                            className="config-form-selector"
-                            items={sectionItems}
+                            className={selectorClass}
+                            options={sectionItems}
                             onChange={onSectionsChange}
-                            values={formData.dataSetSections}
+                            value={formData.dataSetSections}
                             label={i18n.t("Dataset sections")}
+                            disabled={disableSave}
                         />
                     )}
                 </DropdownWrapper>
@@ -192,8 +194,41 @@ const DropdownWrapper = styled.div`
     gap: 1rem;
 `;
 
-const SectionsDropdown = styled(MultipleDropdown)`
+/* Matches the theme that the d2-ui-components dropdowns apply to themselves */
+const SectionsDropdown = styled(SelectMultiCheckboxes)`
     min-width: 14rem;
+
+    /* The label stays above the field, also when nothing is selected */
+    && > label {
+        margin-left: 10px;
+        transform: translate(0, 1.5px) scale(0.75);
+    }
+
+    && > label.Mui-focused {
+        color: #aaaaaa;
+    }
+
+    && > div {
+        margin-top: 8px;
+        margin-left: 10px;
+        color: #565656;
+    }
+
+    && > div::before {
+        border-bottom: 1px solid #bdbdbd;
+    }
+
+    && > div > svg {
+        color: rgba(0, 0, 0, 0.54);
+    }
+
+    &&& > div:hover::before {
+        border-bottom: 1px solid #bdbdbd;
+    }
+
+    && > div::after {
+        border-bottom-color: #00bcd4;
+    }
 `;
 
 const StyledTextField = styled(TextField)`
