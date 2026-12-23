@@ -92,6 +92,16 @@ export class QualityAnalysis extends Struct<QualityAnalysisAttrs>() {
         return errors.length === 0 ? Either.success(qualityAnalysis) : Either.error(errors);
     }
 
+    /* The selected sections belong to a dataset, so a different dataset clears them */
+    changeModule(module: Module): QualityAnalysis {
+        const isSameModule = module.id === this.module.id;
+
+        return this._update({
+            module,
+            dataSetSections: isSameModule ? this.dataSetSections : [],
+        });
+    }
+
     static hasExecutedSections(qualityAnalysis: QualityAnalysis): boolean {
         return qualityAnalysis.sections.some(section => section.status !== "pending");
     }

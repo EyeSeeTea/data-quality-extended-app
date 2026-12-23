@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { aModule, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { QualityAnalysis, QualityAnalysisAttrs } from "$/domain/entities/QualityAnalysis";
 
 function createQualityAnalysis(data: Partial<QualityAnalysisAttrs>) {
@@ -37,5 +38,30 @@ describe("Quality Analysis", () => {
         const fakeUserName = "john";
         const qualityAnalysisName = QualityAnalysis.buildDefaultName("", fakeUserName);
         expect(qualityAnalysisName).toBe(`${fakeUserName} - 2024_01_31_08_22_51_051Z`);
+    });
+});
+
+describe("QualityAnalysis.changeModule", () => {
+    it("clears the selected dataset sections when the module is a different one", () => {
+        const report = createReport({
+            module: aModule("childHealth"),
+            dataSetSections: ["immunization"],
+        });
+
+        const changed = report.changeModule(aModule("reproductiveHealth"));
+
+        expect(changed.module.id).toEqual("reproductiveHealth");
+        expect(changed.dataSetSections).toEqual([]);
+    });
+
+    it("keeps the selected dataset sections when the module is the same", () => {
+        const report = createReport({
+            module: aModule("childHealth"),
+            dataSetSections: ["immunization"],
+        });
+
+        const changed = report.changeModule(aModule("childHealth"));
+
+        expect(changed.dataSetSections).toEqual(["immunization"]);
     });
 });

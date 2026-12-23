@@ -68,12 +68,7 @@ export const ConfigurationForm: React.FC<ConfigurationFormProps> = React.memo(pr
     const onChangeModule = (value: Maybe<string>) => {
         const selectedModule = modules.find(module => module.id === value);
         if (selectedModule) {
-            setFormData(prev => {
-                return QualityAnalysis.build({
-                    ...prev,
-                    module: { ...selectedModule, dataElements: [], disaggregations: [] },
-                }).get();
-            });
+            setFormData(prev => prev.changeModule(selectedModule));
         }
     };
 
@@ -141,13 +136,15 @@ export const ConfigurationForm: React.FC<ConfigurationFormProps> = React.memo(pr
                         label={i18n.t("End Date")}
                     />
 
-                    <SectionsDropdown
-                        className="config-form-selector"
-                        items={sectionItems}
-                        onChange={onSectionsChange}
-                        values={formData.dataSetSections}
-                        label={i18n.t("Dataset sections")}
-                    />
+                    {sectionItems.length > 0 && (
+                        <SectionsDropdown
+                            className="config-form-selector"
+                            items={sectionItems}
+                            onChange={onSectionsChange}
+                            values={formData.dataSetSections}
+                            label={i18n.t("Dataset sections")}
+                        />
+                    )}
                 </DropdownWrapper>
             </FormControlsContainer>
 

@@ -7,8 +7,9 @@ import { CountryD2Repository } from "$/data/repositories/CountryD2Repository";
 import { QualityAnalysisD2Repository } from "$/data/repositories/QualityAnalysisD2Repository";
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { Future } from "$/domain/entities/generic/Future";
+import { MetadataItem } from "$/domain/entities/MetadataItem";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
-import { createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
+import { aModule, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { D2Api } from "$/types/d2-api";
 import { getTestCompositionRoot } from "$/CompositionRoot";
 import { getReactComponent } from "$/utils/tests";
@@ -18,20 +19,83 @@ import { ConfigurationStep } from "$/webapp/pages/analysis/steps/ConfigurationSt
 
 describe("ConfigurationStep", () => {
     it("saves the dataset sections chosen by the user", async () => {
-        const { report, repository, context } = givenAReportWithoutSections();
-        const user = userEvent.setup();
-        await renderConfigurationStep(report, context);
+        const metadata = givenTheDataSets({ childHealth: ["Immunization", "Nutrition"] });
+        const { report, repository, context } = givenAReport({ dataSet: "childHealth" });
+        const user = givenAUser();
+        await renderConfigurationStep(report, metadata, context);
 
         await chooseSections(user, ["Immunization", "Nutrition"]);
         await save(user);
 
         const saved = await savedReport(repository);
-        expect(saved.dataSetSections).toEqual(["immunization", "nutrition"]);
+        expect(saved.dataSetSections).toEqual(["Immunization", "Nutrition"]);
+    });
+
+    it("shows the sections saved with the report", async () => {
+        const metadata = givenTheDataSets({ childHealth: ["Immunization", "Nutrition"] });
+        const { report, context } = givenAReport({
+            dataSet: "childHealth",
+            selected: ["Nutrition"],
+        });
+
+        await renderConfigurationStep(report, metadata, context);
+
+        expect(shownSections()).toEqual("Nutrition");
+    });
+
+    it("offers no section selection for a dataset without sections", async () => {
+        const metadata = givenTheDataSets({ artSummary: [] });
+        const { report, context } = givenAReport({ dataSet: "artSummary" });
+
+        await renderConfigurationStep(report, metadata, context);
+
+        expect(querySectionSelector()).toBeNull();
+    });
+
+    it("clears the selected sections when the dataset changes", async () => {
+        const metadata = givenTheDataSets({
+            childHealth: ["Immunization", "Nutrition"],
+            reproductiveHealth: ["Family Planning"],
+        });
+        const { report, repository, context } = givenAReport({
+            dataSet: "childHealth",
+            selected: ["Immunization"],
+        });
+        const user = givenAUser();
+        await renderConfigurationStep(report, metadata, context);
+
+        await chooseDataSet(user, "reproductiveHealth");
+        await save(user);
+
+        const saved = await savedReport(repository);
+        expect(saved.module.id).toEqual("reproductiveHealth");
+        expect(saved.dataSetSections).toEqual([]);
     });
 });
 
-function givenAReportWithoutSections() {
-    const report = createReport({ countriesAnalysis: ["spain"] });
+function givenAUser(): UserEvent {
+    return userEvent.setup();
+}
+
+/* Each dataset is named after its id, and each section too */
+function givenTheDataSets(sectionsByDataSet: Record<string, string[]>): MetadataItem {
+    return {
+        ...createMetadata(),
+        dataSets: Object.entries(sectionsByDataSet).map(([dataSetId, sectionIds]) => ({
+            id: dataSetId,
+            name: dataSetId,
+            code: dataSetId,
+            sections: sectionIds.map(id => ({ id, name: id, dataElements: [] })),
+        })),
+    };
+}
+
+function givenAReport(options: { dataSet: string; selected?: string[] }) {
+    const report = createReport({
+        module: aModule(options.dataSet),
+        dataSetSections: options.selected ?? [],
+        countriesAnalysis: ["spain"],
+    });
     const repository = givenASavedReport(report);
     const context = {
         compositionRoot: getTestCompositionRoot({
@@ -44,11 +108,13 @@ function givenAReportWithoutSections() {
     return { report, repository, context };
 }
 
-async function renderConfigurationStep(report: QualityAnalysis, context: Partial<AppContextState>) {
+async function renderConfigurationStep(
+    report: QualityAnalysis,
+    metadata: MetadataItem,
+    context: Partial<AppContextState>
+) {
     getReactComponent(
-        <MetadataItemContext.Provider
-            value={{ metadataItem: createMetadata(), setMetadataItem: vi.fn() }}
-        >
+        <MetadataItemContext.Provider value={{ metadataItem: metadata, setMetadataItem: vi.fn() }}>
             <ConfigurationStep analysis={report} updateAnalysis={vi.fn()} updateCountry={vi.fn()} />
         </MetadataItemContext.Provider>,
         context
@@ -98,17 +164,30 @@ async function waitForTheCountryToBeSelected() {
     );
 }
 
+async function chooseDataSet(user: UserEvent, name: string) {
+    await user.click(selector("Module"));
+    await user.click(await screen.findByRole("option", { name }));
+}
+
 async function chooseSections(user: UserEvent, names: string[]) {
-    await user.click(sectionSelector());
+    await user.click(selector("Dataset sections"));
     for (const name of names) {
         await user.click(await screen.findByRole("option", { name }));
     }
     await user.keyboard("{Escape}");
 }
 
+function shownSections() {
+    return selector("Dataset sections").textContent;
+}
+
+function querySectionSelector() {
+    return screen.queryByText("Dataset sections", { selector: "label" });
+}
+
 /* The d2-ui-components dropdown does not link its label to the control */
-function sectionSelector(): HTMLElement {
-    const label = screen.getByText("Dataset sections", { selector: "label" });
+function selector(labelText: string): HTMLElement {
+    const label = screen.getByText(labelText, { selector: "label" });
     return within(label.parentElement as HTMLElement).getByRole("button");
 }
 
