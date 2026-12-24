@@ -130,7 +130,11 @@ function givenADataSetWithSections(
 
     return {
         ...createMetadata(),
-        dataSets: [{ id: "childHealth", name: "Child Health", code: "CH", sections }],
+        /* The report's dataset is not the first one, so the sections must be looked up by it */
+        dataSets: [
+            { id: "artSummary", name: "ART Summary", code: "ART", sections: [] },
+            { id: "childHealth", name: "Child Health", code: "CH", sections },
+        ],
     };
 }
 

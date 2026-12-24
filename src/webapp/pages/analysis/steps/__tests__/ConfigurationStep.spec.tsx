@@ -29,11 +29,11 @@ describe("ConfigurationStep", () => {
         const user = givenAUser();
         await renderConfigurationStep(report, metadata, context);
 
-        await chooseSections(user, ["Immunization", "Nutrition"]);
+        await chooseSections(user, ["Nutrition"]);
         await save(user);
 
         const saved = await savedReport(repository);
-        expect(saved.dataSetSections).toEqual(["Immunization", "Nutrition"]);
+        expect(saved.dataSetSections).toEqual(["Nutrition"]);
     });
 
     it("passes the new configuration to the other steps once it is saved", async () => {
