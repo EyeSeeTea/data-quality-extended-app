@@ -29,6 +29,20 @@ describe("RunOutlierUseCase", () => {
         expect(analysedDataElements(outlierRepository)).toEqual(["bcg", "measles", "weight"]);
     });
 
+    it("leaves out the selected sections that belong to another dataset", async () => {
+        const metadata = givenADataSetWithSections(
+            { immunization: ["bcg"] },
+            { anotherDataSet: { artCohort: ["onTreatment"] } }
+        );
+        const { useCase, outlierRepository } = givenAReport({
+            selected: ["immunization", "artCohort"],
+        });
+
+        await whenRunningOutliers(useCase, metadata);
+
+        expect(analysedDataElements(outlierRepository)).toEqual(["bcg"]);
+    });
+
     it("analyses once a data element that is in several selected sections", async () => {
         const metadata = givenADataSetWithSections({
             immunization: ["bcg", "weight"],
@@ -117,25 +131,40 @@ function textual(id: Id): TestDataElement {
     return { id, isNumeric: false };
 }
 
+type TestSections = Record<Id, TestDataElement[]>;
+
 function givenADataSetWithSections(
-    dataElementsBySection: Record<Id, TestDataElement[]>
+    dataElementsBySection: TestSections,
+    options: { anotherDataSet?: TestSections } = {}
 ): MetadataItem {
-    const sections = Object.entries(dataElementsBySection).map(([sectionId, dataElements]) => ({
+    return {
+        ...createMetadata(),
+        /* The report's dataset is not the first one, so the sections must be looked up by it */
+        dataSets: [
+            {
+                id: "artSummary",
+                name: "ART Summary",
+                code: "ART",
+                sections: buildSections(options.anotherDataSet ?? {}),
+            },
+            {
+                id: "childHealth",
+                name: "Child Health",
+                code: "CH",
+                sections: buildSections(dataElementsBySection),
+            },
+        ],
+    };
+}
+
+function buildSections(dataElementsBySection: TestSections) {
+    return Object.entries(dataElementsBySection).map(([sectionId, dataElements]) => ({
         id: sectionId,
         name: sectionId,
         dataElements: dataElements.map(dataElement =>
             typeof dataElement === "string" ? { id: dataElement, isNumeric: true } : dataElement
         ),
     }));
-
-    return {
-        ...createMetadata(),
-        /* The report's dataset is not the first one, so the sections must be looked up by it */
-        dataSets: [
-            { id: "artSummary", name: "ART Summary", code: "ART", sections: [] },
-            { id: "childHealth", name: "Child Health", code: "CH", sections },
-        ],
-    };
 }
 
 function givenAReport(options: { selected: Id[]; steps?: QualityAnalysisSection[] }) {
