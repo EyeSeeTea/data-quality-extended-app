@@ -86,6 +86,9 @@ msgstr ""
 msgid "At least one disaggregation is required"
 msgstr ""
 
+msgid "The selected dataset sections have no numeric data elements"
+msgstr ""
+
 msgid "No disaggregations selected"
 msgstr ""
 
@@ -129,6 +132,9 @@ msgid "Name"
 msgstr ""
 
 msgid "Module"
+msgstr ""
+
+msgid "Dataset sections"
 msgstr ""
 
 msgid "Save Config Analysis"

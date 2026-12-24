@@ -15,6 +15,7 @@ import { Alert } from "@material-ui/lab";
 import { ORG_UNIT_LEVELS, ORG_UNIT_SELECTABLE_LEVELS } from "$/webapp/utils/form";
 import { useMetadataItemContext } from "$/webapp/contexts/metadata-item-context";
 import { useCountriesByIds } from "$/webapp/hooks/useCountriesByIds";
+import { SelectMultiCheckboxes } from "$/webapp/components/selectmulti-checkboxes/SelectMultiCheckboxes";
 
 export function getIdFromCountriesPaths(paths: string[]): string[] {
     return _(paths)
@@ -44,6 +45,9 @@ export const ConfigurationForm: React.FC<ConfigurationFormProps> = React.memo(pr
 
     const modules = getDefaultModules(metadataItem);
     const moduleItems = modules.map(module => ({ value: module.id, text: module.name }));
+    const dataSet = metadataItem.dataSets.find(dataSet => dataSet.id === formData.module.id);
+    const sectionItems =
+        dataSet?.sections.map(section => ({ value: section.id, text: section.name })) ?? [];
 
     const onFormSubmit = React.useCallback(
         (e: React.FormEvent<HTMLFormElement>) => {
@@ -65,12 +69,7 @@ export const ConfigurationForm: React.FC<ConfigurationFormProps> = React.memo(pr
     const onChangeModule = (value: Maybe<string>) => {
         const selectedModule = modules.find(module => module.id === value);
         if (selectedModule) {
-            setFormData(prev => {
-                return QualityAnalysis.build({
-                    ...prev,
-                    module: { ...selectedModule, dataElements: [], disaggregations: [] },
-                }).get();
-            });
+            setFormData(prev => prev.changeModule(selectedModule));
         }
     };
 
@@ -79,6 +78,10 @@ export const ConfigurationForm: React.FC<ConfigurationFormProps> = React.memo(pr
         setFormData(prev => {
             return QualityAnalysis.build({ ...prev, [attributeName]: value }).get();
         });
+    };
+
+    const onSectionsChange = (dataSetSections: Id[]) => {
+        setFormData(prev => QualityAnalysis.build({ ...prev, dataSetSections }).get());
     };
 
     const onOrgUnitsChange = (value: Id[]) => {
@@ -133,6 +136,17 @@ export const ConfigurationForm: React.FC<ConfigurationFormProps> = React.memo(pr
                         value={formData?.endDate}
                         label={i18n.t("End Date")}
                     />
+
+                    {sectionItems.length > 0 && (
+                        <SectionsDropdown
+                            className={selectorClass}
+                            options={sectionItems}
+                            onChange={onSectionsChange}
+                            value={formData.dataSetSections}
+                            label={i18n.t("Dataset sections")}
+                            disabled={disableSave}
+                        />
+                    )}
                 </DropdownWrapper>
             </FormControlsContainer>
 
@@ -178,6 +192,43 @@ const FormControlsContainer = styled.div`
 const DropdownWrapper = styled.div`
     display: flex;
     gap: 1rem;
+`;
+
+/* Matches the theme that the d2-ui-components dropdowns apply to themselves */
+const SectionsDropdown = styled(SelectMultiCheckboxes)`
+    min-width: 14rem;
+
+    /* The label stays above the field, also when nothing is selected */
+    && > label {
+        margin-left: 10px;
+        transform: translate(0, 1.5px) scale(0.75);
+    }
+
+    && > label.Mui-focused {
+        color: #aaaaaa;
+    }
+
+    && > div {
+        margin-top: 8px;
+        margin-left: 10px;
+        color: #565656;
+    }
+
+    && > div::before {
+        border-bottom: 1px solid #bdbdbd;
+    }
+
+    && > div > svg {
+        color: rgba(0, 0, 0, 0.54);
+    }
+
+    &&& > div:hover::before {
+        border-bottom: 1px solid #bdbdbd;
+    }
+
+    && > div::after {
+        border-bottom-color: #00bcd4;
+    }
 `;
 
 const StyledTextField = styled(TextField)`

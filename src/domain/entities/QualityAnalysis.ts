@@ -16,6 +16,8 @@ export interface QualityAnalysisAttrs {
     startDate: string;
     status: QualityAnalysisStatus;
     sections: QualityAnalysisSection[];
+    /** Selected sections of the dataset. Empty means the whole dataset. */
+    dataSetSections: Id[];
     lastModification: string;
     countriesAnalysis: Id[];
     sequential: Sequential;
@@ -88,6 +90,16 @@ export class QualityAnalysis extends Struct<QualityAnalysisAttrs>() {
             { validateCountries: true }
         );
         return errors.length === 0 ? Either.success(qualityAnalysis) : Either.error(errors);
+    }
+
+    /* The selected sections belong to a dataset, so a different dataset clears them */
+    changeModule(module: Module): QualityAnalysis {
+        const isSameModule = module.id === this.module.id;
+
+        return this._update({
+            module,
+            dataSetSections: isSameModule ? this.dataSetSections : [],
+        });
     }
 
     static hasExecutedSections(qualityAnalysis: QualityAnalysis): boolean {

@@ -25,8 +25,7 @@ export const ConfigurationStep: React.FC<ConfigurationStepProps> = React.memo(pr
 
     const onSave = React.useCallback(
         (analysisToUpdate: QualityAnalysis) => {
-            saveQualityAnalysis(analysisToUpdate);
-            updateAnalysis(analysisToUpdate);
+            saveQualityAnalysis(analysisToUpdate, () => updateAnalysis(analysisToUpdate));
         },
         [saveQualityAnalysis, updateAnalysis]
     );

@@ -166,7 +166,7 @@ export function useAnalysisMethods(props: UseAnalysisMethodsProps) {
     );
 
     const saveConfigQualityAnalysis = React.useCallback(
-        (qualityAnalysis: QualityAnalysis) => {
+        (qualityAnalysis: QualityAnalysis, onSaved?: () => void) => {
             loading.show(true, i18n.t("Saving..."));
             compositionRoot.qualityAnalysis.saveConfig
                 .execute({ qualityAnalysis: qualityAnalysis, metadata: metadataItem })
@@ -174,6 +174,7 @@ export function useAnalysisMethods(props: UseAnalysisMethodsProps) {
                     () => {
                         loading.hide();
                         snackbar.success(i18n.t("Quality Analysis updated"));
+                        onSaved?.();
                         onSuccess(qualityAnalysis.id);
                     },
                     err => {

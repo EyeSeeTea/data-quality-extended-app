@@ -6,15 +6,36 @@ import { FutureData, apiToFuture } from "$/data/api-futures";
 import { MetadataRepository } from "$/domain/repositories/MetadataRepository";
 import { MetadataItem, ProgramStage } from "$/domain/entities/MetadataItem";
 import { Future } from "$/domain/entities/generic/Future";
-import { Code, NamedCodeRef } from "$/domain/entities/Ref";
+import { Code, Id, NamedCodeRef, Ref } from "$/domain/entities/Ref";
+import { DataSet } from "$/domain/entities/DataSet";
 import { DATA_QUALITY_NAMESPACE } from "$/data/common/DataStoreConfig";
+
+const NUMERIC_VALUE_TYPES = [
+    "NUMBER",
+    "UNIT_INTERVAL",
+    "PERCENTAGE",
+    "INTEGER",
+    "INTEGER_POSITIVE",
+    "INTEGER_NEGATIVE",
+    "INTEGER_ZERO_OR_POSITIVE",
+];
 
 const METADATA_FIELDS = {
     trackedEntityTypes: {
         fields: { id: true, name: true, code: true },
     },
     dataSets: {
-        fields: { id: true, name: true, code: true },
+        fields: {
+            id: true,
+            name: true,
+            code: true,
+            sections: {
+                id: true,
+                displayName: true,
+                sortOrder: true,
+                dataElements: { id: true, valueType: true },
+            },
+        },
     },
     trackedEntityAttributes: {
         fields: { id: true, name: true, code: true },
@@ -62,6 +83,7 @@ export class MetadataD2Repository implements MetadataRepository {
 
                             const metadataItem: MetadataItem = {
                                 ...metadata,
+                                dataSets: this.buildDataSets(metadata.dataSets),
                                 programs: {
                                     ...metadata.programs,
                                     qualityIssues: {
@@ -78,6 +100,25 @@ export class MetadataD2Repository implements MetadataRepository {
                 );
             });
         });
+    }
+
+    private buildDataSets(d2DataSets: D2DataSet[]): DataSet[] {
+        return d2DataSets.map(d2DataSet => ({
+            id: d2DataSet.id,
+            name: d2DataSet.name,
+            code: d2DataSet.code,
+            sections: _c(d2DataSet.sections)
+                .sortBy(d2Section => d2Section.sortOrder)
+                .map(d2Section => ({
+                    id: d2Section.id,
+                    name: d2Section.displayName,
+                    dataElements: d2Section.dataElements.map(({ id, valueType }) => ({
+                        id,
+                        isNumeric: NUMERIC_VALUE_TYPES.includes(valueType),
+                    })),
+                }))
+                .value(),
+        }));
     }
 
     private getIndexedMetadata(
@@ -216,7 +257,18 @@ export class MetadataD2Repository implements MetadataRepository {
     }
 }
 
-type MetadataItemWithoutOrgUnits = Omit<MetadataItem, "organisationUnits">;
+type MetadataItemWithoutOrgUnits = Omit<MetadataItem, "organisationUnits" | "dataSets"> & {
+    dataSets: D2DataSet[];
+};
+
+type D2DataSet = NamedCodeRef & {
+    sections: {
+        id: Id;
+        displayName: string;
+        sortOrder: number;
+        dataElements: (Ref & { valueType: string })[];
+    }[];
+};
 
 type MetadataCodes = {
     trackedEntityTypes: { dataQuality: Code };

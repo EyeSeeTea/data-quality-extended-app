@@ -86,6 +86,10 @@ msgstr ""
 msgid "At least one disaggregation is required"
 msgstr ""
 
+msgid "The selected dataset sections have no numeric data elements"
+msgstr ""
+"Las secciones del dataset elegidas no tienen elementos de datos numéricos"
+
 msgid "No disaggregations selected"
 msgstr ""
 
@@ -130,6 +134,9 @@ msgstr ""
 
 msgid "Module"
 msgstr ""
+
+msgid "Dataset sections"
+msgstr "Secciones del dataset"
 
 msgid "Save Config Analysis"
 msgstr ""

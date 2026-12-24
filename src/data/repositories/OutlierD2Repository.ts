@@ -4,6 +4,11 @@ import { FutureData, apiToFuture } from "$/data/api-futures";
 import { Id, Period } from "$/domain/entities/Ref";
 import { Outlier } from "$/domain/entities/Outlier";
 import { Maybe } from "$/utils/ts-utils";
+import { Future } from "$/domain/entities/generic/Future";
+import _ from "$/domain/entities/generic/Collection";
+
+/* Keeps the URL short */
+const DATA_ELEMENTS_PER_REQUEST = 100;
 
 export class OutlierD2Repository implements OutlierRepository {
     constructor(private api: D2Api) {}
@@ -11,14 +16,30 @@ export class OutlierD2Repository implements OutlierRepository {
     export(options: OutlierOptions): FutureData<Outlier[]> {
         // https://docs.dhis2.org/en/develop/using-the-api/dhis-core-version-240/data-validation.html#request-query-parameters
         // The endpoint expects either `ds` (analyze every DE in the data set)
-        // or `de` (analyze specific DEs); when both are sent, `de` is silently ignored
-        // Omitting `ds` returns error E2200.
+        // or `dx` (analyze specific DEs); when both are sent, `dx` is silently ignored
+        // Omitting both returns error E2200.
+        if (!options.dataElementIds) {
+            return this.requestOutliers({ ds: options.moduleId }, options);
+        }
+
+        const requests = _(options.dataElementIds)
+            .chunk(DATA_ELEMENTS_PER_REQUEST)
+            .map(ids => this.requestOutliers({ dx: ids }, options))
+            .value();
+
+        return Future.sequential(requests).map(outliersByRequest => outliersByRequest.flat());
+    }
+
+    private requestOutliers(
+        scope: { ds: Maybe<Id> } | { dx: Id[] },
+        options: OutlierOptions
+    ): FutureData<Outlier[]> {
         return apiToFuture(
             this.api.request<D2OutlierResponse>({
                 method: "get",
                 url: "/outlierDetection",
                 params: {
-                    ds: options.moduleId,
+                    ...scope,
                     ou: options.countryIds,
                     startDate: /^\d{4}$/.test(options.startDate)
                         ? `${options.startDate}-01-01`

@@ -1,0 +1,11 @@
+schema: spec-driven
+
+rules:
+  tasks:
+    - "Organize groups as small vertical slices by behavior, derived from the spec scenarios, never by architectural layer."
+    - "TDD red-green-refactor: each behavior is a 'Red' task (a behavior-level test, seen failing) followed by a 'Green' task (the minimal code that makes it pass). Each group ends with a 'Refactor' task done with the whole suite green. Create a type, port or adapter only when a failing test needs it."
+    - "Repository tests use the MockWebServer wrapper over MSW (src/utils/tests/MockWebServer.ts): the real repository and the real D2Api with its fetch backend run, and only the HTTP responses of DHIS2 are simulated. A request without a handler fails the test. Handlers are hidden in 'given...' helpers, and the test asserts the returned value or the request sent."
+    - "Interface tests use Testing Library and @testing-library/user-event: they render the real component with getTestContext (src/utils/tests.tsx), pass repository test doubles built with ts-mockito (mock, when, instance) to it so that the real use cases run, verify with ts-mockito what reaches the repository, double D2Api with ts-mockito too when a component calls it without a repository (MockWebServer is only for repository tests), find elements by role or text, do not vi.mock components, and assert what the user sees or what gets saved."
+    - "Failure and edge cases get their own test tasks, not only the success path. A test over behavior that already passes is marked as such and is not a 'Red' task."
+    - "Commit often, one commit per group at least: after each group add a 'Commit:' note with its Conventional Commits message, so that whoever resumes tasks.md knows where each commit falls. Every commit leaves type check, lint and tests green."
+    - "At each 'Commit:' note, stop, run the reviews on that diff and ask the developer before committing."

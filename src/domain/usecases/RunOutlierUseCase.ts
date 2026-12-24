@@ -9,6 +9,9 @@ import { UCIssue } from "./common/UCIssue";
 import { UCAnalysis } from "./common/UCAnalysis";
 import { QualityAnalysisIssue } from "$/domain/entities/QualityAnalysisIssue";
 import { MetadataItem } from "$/domain/entities/MetadataItem";
+import { getSelectedDataElementIds } from "$/domain/entities/DataSet";
+import { Future } from "$/domain/entities/generic/Future";
+import i18n from "$/utils/i18n";
 
 export class RunOutlierUseCase {
     private issueUseCase: UCIssue;
@@ -26,13 +29,7 @@ export class RunOutlierUseCase {
         return this.analysisUseCase
             .getById(options.qualityAnalysisId, options.metadata)
             .flatMap(analysis => {
-                return this.getOutliers(
-                    options,
-                    analysis.startDate,
-                    analysis.endDate,
-                    analysis.countriesAnalysis,
-                    analysis.module.id
-                ).flatMap(outliers => {
+                return this.getOutliers(options, analysis).flatMap(outliers => {
                     return this.issueUseCase
                         .getTotalIssuesBySection(analysis, options.sectionId, options.metadata)
                         .flatMap(totalIssues => {
@@ -60,17 +57,26 @@ export class RunOutlierUseCase {
 
     private getOutliers(
         options: RunOutlierUseCaseOptions,
-        startDate: string,
-        endDate: string,
-        countryIds: Id[],
-        moduleId: Id
+        analysis: QualityAnalysis
     ): FutureData<Outlier[]> {
+        const dataSet = options.metadata.dataSets.find(
+            dataSet => dataSet.id === analysis.module.id
+        );
+        const dataElementIds = getSelectedDataElementIds(dataSet, analysis.dataSetSections);
+
+        if (dataElementIds?.length === 0) {
+            return Future.error(
+                new Error(i18n.t("The selected dataset sections have no numeric data elements"))
+            );
+        }
+
         return this.outlierRepository.export({
             algorithm: options.algorithm,
-            countryIds: countryIds,
-            endDate: endDate,
-            startDate: startDate,
-            moduleId: moduleId,
+            countryIds: analysis.countriesAnalysis,
+            endDate: analysis.endDate,
+            startDate: analysis.startDate,
+            moduleId: analysis.module.id,
+            dataElementIds,
             threshold: options.threshold,
         });
     }
