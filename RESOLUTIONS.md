@@ -25,6 +25,7 @@ Re-audit the dependency tree monthly, before every release, and again immediatel
 |---|---|---|
 | `yarn npm audit -R` (2026-11-23) | 190 advisories: 15 critical, 82 high, 70 moderate, 23 low | 8 advisories: 0 critical, 2 high, 5 moderate, 1 low |
 | Dependency-Track, branch `chore/add-dependency-track-workflow` (first scan, 2026-11-23) | 232 alert instances: 15 critical, 94 high, 104 medium, 19 low | to be re-measured on the PR |
+| Dependency-Track, branch `feat/data-quality-reports-by-section` (2026-12-24) | 81 alert instances: 2 critical, 56 high, 23 medium | expected 47: 0 critical, 28 high, 19 medium. To be re-measured on the PR |
 
 ---
 
@@ -69,11 +70,6 @@ Verified against DHIS2 2.42.6 with the built app installed and with the dev serv
 - **Fixes:** the two advisories on `linkify-it@2.2.0`. This crosses three majors for `react-linkify`; **no test exercises links in rendered text**, so check it by hand where text with URLs is shown before relying on it.
 - **Drop when:** `@eyeseetea/d2-ui-components` and `@eyeseetea/feedback-component` drop or replace `react-linkify`.
 
-#### `log4js/flatted: ^3.4.2`
-
-- **Why:** `log4js@4.5.1` requests `flatted@^2.0.0`. It is in the tree through `@eyeseetea/d2-logger@1.2.0-beta.1` → `@eyeseetea/d2-api@1.14.0`. Two high advisories cover `< 3.4.0` and `<= 3.4.1`.
-- **Drop when:** `@eyeseetea/d2-logger` is upgraded to `1.3.0` (PR #92), which brings `@eyeseetea/d2-api@1.21.0` and takes `log4js` out of the tree.
-
 #### `styled-jsx/loader-utils: ^1.4.2`
 
 - **Why:** `styled-jsx@3.4.5` requests `loader-utils` at exactly `1.2.3`. `styled-jsx` has to stay: `@dhis2-ui/header-bar` imports `styled-jsx/style` as a peer dependency (`^3.2`), and without it `App.spec.tsx` fails with `Failed to load url styled-jsx/style`. The latest 3.x, `3.4.7`, still requests `1.2.3`.
@@ -89,15 +85,16 @@ None of these reach the browser bundle. They arrive with `@dhis2/cli-app-scripts
 - **Why:** `@dhis2/cli-app-scripts` requests `vite@^5.2.9` (5.4.21), a second copy next to the application's own `vite@^7.3.7`. Eight advisories cover `<= 6.4.3`.
 - **Drop when:** `@dhis2/cli-app-scripts` requests `vite >= 7.3.7` natively.
 
-#### `@dhis2/cli-helpers-engine/tar: ^7.5.21`
+#### `@dhis2/cli-helpers-engine/tar: ^7.5.24`
 
 - **Why:** `@dhis2/cli-helpers-engine@3.2.2` requests `tar@^4.4.8` (4.4.19).
-- **Fixes:** 13 advisories (1 critical, 8 high, 4 moderate). The floor is `7.5.21` because GHSA-r292-9mhp-454m covers `<= 7.5.20`. `tar` is only used to unpack project templates, which this repository never runs.
-- **Drop when:** `@dhis2/cli-helpers-engine` requests `tar >= 7.5.21` natively.
+- **Fixes:** the advisories on `4.4.19` and, with the floor at `7.5.24`, GHSA-ph3c-p786-j4rp (`>= 7.0.0, < 7.5.24`). `tar` is only used to unpack project templates, which this repository never runs.
+- **Do not force 8.x.** tar 8 is a new API: `cli-helpers-engine` pipes a stream into `tar.extract({ strip, cwd })` (`lib/cache/fetchAndExtract.js`), which in 8.x throws `extract needs input or file`.
+- **Drop when:** `@dhis2/cli-helpers-engine` requests `tar >= 8` natively.
 
-#### `execa@npm:0.7.0/cross-spawn: ^6.0.6`
+#### `execa@npm:0.7.0/cross-spawn: ^6.0.8`
 
-- **Why:** `execa@0.7.0` (through `term-size` → `boxen` → `update-notifier@3`) requests `cross-spawn@^5.0.1`. One high advisory covers `< 6.0.6`.
+- **Why:** `execa@0.7.0` (through `term-size` → `boxen` → `update-notifier@3`) requests `cross-spawn@^5.0.1`. The advisories end at `< 6.0.8` (one critical, two high). Resolves to 6.0.10.
 - **Versioned parent.** The path is keyed on `execa@0.7.0`; it stops applying silently if that version changes. Re-check at every audit.
 - **Drop when:** `execa@0.7.0` leaves the tree.
 
@@ -142,9 +139,14 @@ These are changes to the direct dependencies, not resolutions. They are listed b
 
 ---
 
+- **`jsdom` `^21.1.1` → `^29.1.1`** (test environment only). `jsdom@21` requests `parse5@^7`, below the fix of GHSA-wp8c-jm64-5g84 (high, `< 8.1.1`). `jsdom@16`, from `jest-environment-jsdom@27`, stays on `parse5@6`, outside the range.
+- **`cross-spawn`, `semver`, `terser`, `tar` and `node-gyp` re-resolved with `yarn up -R`** (2026-12-28). `node-gyp@13.2.0` requests `tar@^8.0.2`.
+
+---
+
 ## Known findings left open
 
-Registry advisory data for the final tree, 2026-11-23: 0 critical, 2 high, 5 moderate, 1 low. Dependency-Track may score some of them higher; check there.
+Reviewed on 2026-12-28. Dependency-Track may score some findings differently from the GitHub advisory database; check there.
 
 #### `xlsx@0.18.5`: GHSA-4r6h-8v6p-xvw6 (`< 0.19.3`) and GHSA-5pgg-2g8v-p4x9 (`< 0.20.2`), both high
 
@@ -178,15 +180,37 @@ Registry advisory data for the final tree, 2026-11-23: 0 critical, 2 high, 5 mod
 - **Impact:** the ECDSA signing path is not used by the application; the polyfills exist for the Node globals the dependencies expect.
 - **Drop when:** `elliptic` publishes a fix, or the polyfill chain leaves the tree.
 
-#### `log4js@4.5.1`: GHSA-82v2-mx6x-wq7q (moderate)
-
-- **Chain:** `@eyeseetea/d2-logger@1.2.0-beta.1` → `@eyeseetea/d2-api@1.14.0` → `log4js@^4.5.1`.
-- **Why it is not fixed here:** the fix is `log4js >= 6.4.0`, two majors up, in a logger that only the old `d2-api` copy uses. Forcing it on a parent that never tested it is the pattern that breaks consumers. The real fix is PR #92 (`@eyeseetea/d2-logger@1.3.0`), which removes that `d2-api` copy.
-- **Drop when:** PR #92 is merged.
-
-#### `glob@10.5.0`, `glob@11.1.0`: GHSA-3g3m-2fjr-6pw4. `minimatch@9.0.9`, `minimatch@10.2.6`: GHSA-g3hv-75wg-m249 (moderate)
+#### `glob@10.5.0`, `glob@11.1.0`: GHSA-3g3m-2fjr-6pw4. `minimatch@9.0.9`, `minimatch@10.2.6`: GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 (moderate)
 
 - **Chain:** `glob@10` through `archiver-utils` and `glob@11` through `workbox-build`, both under `@dhis2/cli-app-scripts`. `minimatch@10` comes from `glob@11`, and `minimatch@9` from `glob@10` and from `typedoc@0.25.7` (direct dependency, `generate-docs` script).
-- **Why it is not fixed here:** both are fixed only on a new major (`glob@14.0.2`, `minimatch@11.0.1`), and no released parent requests them. the latest `typedoc` requests `minimatch@^10.2.5`, still below the fix.
+- **Why it is not fixed here:** the fixes are on a new major (`glob@13.0.7`, `minimatch@11.0.8`), and no released parent requests them. the latest `typedoc` requests `minimatch@^10.2.5`, still below the fix.
 - **Impact:** build and documentation tooling only. The `minimatch` advisory needs an attacker-supplied pattern; every pattern here comes from the repository's own configuration.
 - **Drop when:** each parent requests the patched major.
+
+#### `tar@7.5.24`: 22 advisories (21 high, 1 moderate)
+
+- **Chain:** `@dhis2/cli-app-scripts` → `@dhis2/cli-helpers-engine@3.2.2` → `tar` (resolution above).
+- **Why it cannot be fixed:** they are patched only in 8.x, which breaks the consumer (see the resolution). `3.2.2` is the latest `cli-helpers-engine`.
+- **Impact:** build tooling only. `tar` is only used to unpack project templates, which this repository never runs.
+- **Approval:** pending.
+- **Drop when:** `@dhis2/cli-helpers-engine` supports tar 8, or `@dhis2/cli-app-scripts` leaves the tree.
+
+#### `domutils@2.8.0`: 5 advisories (2 high, 3 moderate). `css-what@6.2.2`: 3 moderate
+
+- **Chain:** `@dhis2/cli-app-scripts` → `html-webpack-plugin` → `pretty-error` → `renderkid@3.0.0` → `css-select@4` and `htmlparser2@6`.
+- **Why it cannot be fixed:** `domutils` is patched at 4.1.0 and `css-what` at 8.1.0, and `renderkid@3.0.0`, the latest, requests the older lines. Forcing `domutils@4` was tried: `css-select@4` fails with `adapter.isTag is not a function`.
+- **Impact:** build tooling only. This repository builds with Vite and only runs the i18n commands of `d2-app-scripts`.
+- **Approval:** pending.
+- **Drop when:** `renderkid` or `html-webpack-plugin` request the patched lines.
+
+#### Withdrawn advisories: `braces@3.0.3`, `picomatch@2.3.2` and `4.0.7` (high), `deepmerge@4.3.1`, `sprintf-js@1.0.3`, `eslint@8.49.0` (moderate)
+
+- GHSA-vfj7-8cjw-p6xm, GHSA-fc5q-39xc-vjpf, GHSA-gcqx-w48m-w2h4, GHSA-hp3w-g68c-fv3c and GHSA-p5wg-g6qr-c7cg are marked as withdrawn in the GitHub advisory database. Dependency-Track still reports them.
+- **Approval:** pending. Dismiss as false positive.
+
+#### `i18next@10.6.0`: GHSA-6jcc-5g8w-32mx (moderate)
+
+- **Chain:** `@dhis2/d2-i18n` → `i18next@^10.3`. It reaches the browser bundle.
+- **Why it is not fixed here:** fixed in `26.3.4`, sixteen majors up, and no `d2-i18n` release requests it.
+- **Impact:** it needs `addResourceBundle` called with `deep` and `overwrite` on untrusted data. The application only loads its own translations.
+- **Drop when:** `@dhis2/d2-i18n` requests `i18next >= 26.3.4`.
