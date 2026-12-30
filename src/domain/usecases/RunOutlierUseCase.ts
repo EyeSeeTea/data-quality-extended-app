@@ -45,7 +45,8 @@ export class RunOutlierUseCase {
                             const analysisToUpdate = this.analysisUseCase.updateAnalysis(
                                 analysis,
                                 options.sectionId,
-                                outliers.length
+                                outliers.length,
+                                { algorithm: options.algorithm, threshold: options.threshold }
                             );
                             return this.analysisRepository
                                 .save([analysisToUpdate], options.metadata)

@@ -1,7 +1,10 @@
 import { FutureData } from "$/data/api-futures";
 import { MetadataItem } from "$/domain/entities/MetadataItem";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
-import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
+import {
+    QualityAnalysisSection,
+    SectionRunParameters,
+} from "$/domain/entities/QualityAnalysisSection";
 import { Id } from "$/domain/entities/Ref";
 import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 
@@ -12,7 +15,13 @@ export class UCAnalysis {
         return this.analysisRepository.getById(id, metadata);
     }
 
-    updateAnalysis(analysis: QualityAnalysis, sectionId: Id, totalIssues: number): QualityAnalysis {
+    /** Without `runParameters` the step keeps the ones of its last run */
+    updateAnalysis(
+        analysis: QualityAnalysis,
+        sectionId: Id,
+        totalIssues: number,
+        runParameters?: SectionRunParameters
+    ): QualityAnalysis {
         return QualityAnalysis.build({
             ...analysis,
             lastModification: new Date().toISOString(),
@@ -21,6 +30,7 @@ export class UCAnalysis {
                 return QualityAnalysisSection.create({
                     ...section,
                     status: totalIssues === 0 ? "success" : "success_with_issues",
+                    runParameters: runParameters ?? section.runParameters,
                 });
             }),
         }).get();

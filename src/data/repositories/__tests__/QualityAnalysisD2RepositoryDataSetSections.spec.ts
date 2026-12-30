@@ -3,7 +3,11 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { QualityAnalysisD2Repository } from "$/data/repositories/QualityAnalysisD2Repository";
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
-import { aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
+import {
+    aStep,
+    createReport,
+    anOutliersStepRunWith,
+} from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { MockWebServer } from "$/utils/tests/MockWebServer";
 import { getD2APiFromInstance } from "$/utils/d2-api";
 
@@ -11,11 +15,11 @@ const mockWebServer = new MockWebServer();
 const reportId = "report1";
 const dataStoreUrl = `*/api/dataStore/data-quality/${reportId}`;
 
-describe("QualityAnalysisD2Repository dataset sections", () => {
-    beforeAll(() => mockWebServer.start());
-    afterEach(() => mockWebServer.resetHandlers());
-    afterAll(() => mockWebServer.close());
+beforeAll(() => mockWebServer.start());
+afterEach(() => mockWebServer.resetHandlers());
+afterAll(() => mockWebServer.close());
 
+describe("QualityAnalysisD2Repository dataset sections", () => {
     it("replaces the step statuses and selected sections and keeps the rest of the entry", async () => {
         givenASavedEntry({
             sections: [
@@ -73,6 +77,54 @@ describe("QualityAnalysisD2Repository dataset sections", () => {
         const report = await whenReopening();
 
         expect(report.dataSetSections).toEqual([]);
+    });
+});
+
+describe("QualityAnalysisD2Repository step parameters", () => {
+    it("saves the parameters of each step with its status", async () => {
+        givenNoSavedEntry();
+        const report = createReport({
+            sections: [anOutliersStepRunWith({ algorithm: "MOD_Z_SCORE", threshold: "2" })],
+        });
+
+        await whenSaving(report);
+
+        const entry = await savedEntry();
+        expect(entry.sections).toEqual([
+            {
+                id: "outliers",
+                status: "success",
+                runParameters: { algorithm: "MOD_Z_SCORE", threshold: "2" },
+            },
+        ]);
+    });
+
+    it("reads the saved parameters when the report is reopened", async () => {
+        givenASavedReport({
+            sections: [
+                {
+                    id: "outliers",
+                    status: "success",
+                    runParameters: { algorithm: "MOD_Z_SCORE", threshold: "2" },
+                },
+            ],
+        });
+
+        const report = await whenReopening();
+
+        expect(report.sections[0]?.runParameters).toEqual({
+            algorithm: "MOD_Z_SCORE",
+            threshold: "2",
+        });
+    });
+
+    it("reads no parameters for a step saved without them", async () => {
+        givenASavedReport({ sections: [{ id: "outliers", status: "success" }] });
+
+        const report = await whenReopening();
+
+        expect(report.sections[0]?.status).toEqual("success");
+        expect(report.sections[0]?.runParameters).toBeUndefined();
     });
 });
 

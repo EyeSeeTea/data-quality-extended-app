@@ -6,7 +6,12 @@ import { Future } from "$/domain/entities/generic/Future";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
 import { QualityAnalysisIssue } from "$/domain/entities/QualityAnalysisIssue";
 import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
-import { aModule, aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
+import {
+    aModule,
+    aStep,
+    createReport,
+    anOutliersStepRunWith,
+} from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { SequentialRepository } from "$/domain/repositories/SequentialRepository";
 import { RerunQualityAnalysisUseCase } from "$/domain/usecases/RerunQualityAnalysisUseCase";
@@ -71,6 +76,20 @@ describe("RerunQualityAnalysisUseCase", () => {
             { id: "outliers", status: "pending", issues: [] },
             { id: "validation", status: "pending", issues: [] },
         ]);
+    });
+
+    it("keeps the parameters of each step in the new report", async () => {
+        const original = createReport({
+            sections: [anOutliersStepRunWith({ algorithm: "MOD_Z_SCORE", threshold: "2" })],
+        });
+        givenASavedReport(original);
+
+        const { copy } = await runAgain(original);
+
+        expect(copy.sections[0]?.runParameters).toEqual({
+            algorithm: "MOD_Z_SCORE",
+            threshold: "2",
+        });
     });
 
     it("does not save the original report", async () => {

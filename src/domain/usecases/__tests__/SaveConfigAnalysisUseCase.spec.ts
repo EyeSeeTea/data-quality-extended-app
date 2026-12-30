@@ -4,7 +4,11 @@ import { describe, expect, it } from "vitest";
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { Future } from "$/domain/entities/generic/Future";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
-import { anExecutedStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
+import {
+    anExecutedStep,
+    createReport,
+    anOutliersStepRunWith,
+} from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { SaveConfigAnalysisUseCase } from "$/domain/usecases/SaveConfigAnalysisUseCase";
 
@@ -19,6 +23,22 @@ describe("SaveConfigAnalysisUseCase", () => {
         await whenSaving(useCase, createReport({ dataSetSections: ["nutrition"] }));
 
         expect(savedReport(repository).dataSetSections).toEqual(["immunization"]);
+    });
+
+    it("keeps the step parameters of a copied report when its configuration is saved", async () => {
+        const copy = createReport({
+            sections: [
+                anOutliersStepRunWith({ algorithm: "MOD_Z_SCORE", threshold: "2" }, "pending"),
+            ],
+        });
+        const { useCase, repository } = givenASavedReport(copy);
+
+        await whenSaving(useCase, createReport({ ...copy, countriesAnalysis: ["spain"] }));
+
+        expect(savedReport(repository).sections[0]?.runParameters).toEqual({
+            algorithm: "MOD_Z_SCORE",
+            threshold: "2",
+        });
     });
 });
 

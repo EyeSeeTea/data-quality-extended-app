@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent, { UserEvent } from "@testing-library/user-event";
 import { anything, capture, instance, mock, verify, when } from "ts-mockito";
 import { describe, expect, it, Mock, vi } from "vitest";
@@ -14,12 +14,15 @@ import {
     anExecutedStep,
     createReport,
 } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
-import { D2Api } from "$/types/d2-api";
 import { getTestCompositionRoot } from "$/CompositionRoot";
 import { getReactComponent } from "$/utils/tests";
 import { AppContextState } from "$/webapp/contexts/app-context";
 import { MetadataItemContext } from "$/webapp/contexts/metadata-item-context";
 import { UpdateAnalysisState } from "$/webapp/pages/analysis/AnalysisPage";
+import {
+    givenAnApiWithoutOrganisationUnitFilters,
+    selector,
+} from "$/webapp/pages/analysis/__tests__/analysisTestHelpers";
 import { ConfigurationStep } from "$/webapp/pages/analysis/steps/ConfigurationStep";
 
 describe("ConfigurationStep", () => {
@@ -201,27 +204,6 @@ function givenTheCountryOfTheReport() {
     return repository;
 }
 
-/* The organisation unit selector of d2-ui-components calls the API without a repository */
-function givenAnApiWithoutOrganisationUnitFilters() {
-    const request = mock<ListRequest>();
-    when(request.getData()).thenResolve({ objects: [] });
-
-    const model = mock<ListModel>();
-    when(model.get(anything())).thenReturn(instance(request));
-
-    const models = mock<D2Api["models"]>();
-    when(models.organisationUnitLevels).thenReturn(instance(model) as never);
-    when(models.organisationUnitGroups).thenReturn(instance(model) as never);
-
-    const api = mock(D2Api);
-    when(api.models).thenReturn(instance(models));
-    return api;
-}
-
-/* Only what the selector uses: the d2-api model types are too complex to double */
-type ListRequest = { getData(): Promise<{ objects: never[] }> };
-type ListModel = { get(options: object): ListRequest };
-
 async function waitForTheCountryToBeSelected() {
     await waitFor(() =>
         expect(screen.queryByText("Select at least one organisation unit")).toBeNull()
@@ -262,12 +244,6 @@ function shownSections() {
 
 function querySectionSelector() {
     return screen.queryByText("Dataset sections", { selector: "label" });
-}
-
-/* The d2-ui-components dropdown does not link its label to the control */
-function selector(labelText: string): HTMLElement {
-    const label = screen.getByText(labelText, { selector: "label" });
-    return within(label.parentElement as HTMLElement).getByRole("button");
 }
 
 async function save(user: UserEvent) {

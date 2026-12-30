@@ -9,7 +9,10 @@ export interface QualityAnalysisSectionAttrs {
     issues: QualityAnalysisIssue[];
     status: string;
     position: number;
+    runParameters?: SectionRunParameters;
 }
+
+export type SectionRunParameters = { algorithm?: string; threshold?: string };
 
 export const SECTION_PENDING_STATE = "pending";
 
