@@ -28,7 +28,10 @@ describe("SaveConfigAnalysisUseCase", () => {
     it("keeps the step parameters of a copied report when its configuration is saved", async () => {
         const copy = createReport({
             sections: [
-                anOutliersStepRunWith({ algorithm: "MOD_Z_SCORE", threshold: "2" }, "pending"),
+                anOutliersStepRunWith(
+                    { type: "OUTLIERS", algorithm: "MOD_Z_SCORE", threshold: "2" },
+                    "pending"
+                ),
             ],
         });
         const { useCase, repository } = givenASavedReport(copy);
@@ -36,6 +39,7 @@ describe("SaveConfigAnalysisUseCase", () => {
         await whenSaving(useCase, createReport({ ...copy, countriesAnalysis: ["spain"] }));
 
         expect(savedReport(repository).sections[0]?.runParameters).toEqual({
+            type: "OUTLIERS",
             algorithm: "MOD_Z_SCORE",
             threshold: "2",
         });

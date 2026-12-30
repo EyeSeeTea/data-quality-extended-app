@@ -32,7 +32,9 @@ export function getSavedOutlierFilters(
 ): Partial<OutlierFilters> {
     const step = workflowSettings?.steps.find(step => step.type === "OUTLIERS");
     const section = analysis?.sections.find(section => section.id === step?.sectionId);
-    const { algorithm, threshold } = section?.runParameters ?? {};
+    const parameters = section?.runParameters;
+    if (parameters?.type !== "OUTLIERS") return {};
+    const { algorithm, threshold } = parameters;
 
     return {
         ...(algorithmList.some(item => item.value === algorithm) ? { algorithm } : {}),

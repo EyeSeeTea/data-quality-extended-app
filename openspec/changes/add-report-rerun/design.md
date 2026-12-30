@@ -15,7 +15,7 @@ A report is a tracked entity (configuration in its attributes) plus a DataStore 
 
 ## Decisions
 
-**Parameters belong to the step.** `QualityAnalysisSection` gets an optional `runParameters` with optional `algorithm`, `threshold`, `validationRuleGroupId` and `disaggregationIds`, saved next to `status` in the DataStore entry. Copying a report then copies them with no extra structure. Alternative: a separate map on the report, rejected because it duplicates the step ids. A type per step was rejected as more code than four optional fields need.
+**Parameters belong to the step.** `QualityAnalysisSection` gets an optional `runParameters`, saved next to `status` in the DataStore entry. Copying a report then copies them with no extra structure. `SectionRunParameters` is a union discriminated by the step type, with one variant for each type that saves parameters (`OUTLIERS`: algorithm and threshold; `VALIDATION`: rule group; the steps with disaggregations: their ids, and the threshold for General Practitioners), so each entry says what it belongs to. Alternatives: a separate map on the report, rejected because it duplicates the step ids; one object with every field optional, rejected because it does not say which step uses each field; a section class per step type, rejected because a section does not know its type, which comes from the workflow settings.
 
 **Saved on success, in the same write as the status.** Each run use case passes its parameters to `UCAnalysis.updateAnalysis`. A failed run writes nothing.
 

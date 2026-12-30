@@ -46,7 +46,11 @@ export class RunOutlierUseCase {
                                 analysis,
                                 options.sectionId,
                                 outliers.length,
-                                { algorithm: options.algorithm, threshold: options.threshold }
+                                {
+                                    type: "OUTLIERS",
+                                    algorithm: options.algorithm,
+                                    threshold: options.threshold,
+                                }
                             );
                             return this.analysisRepository
                                 .save([analysisToUpdate], options.metadata)

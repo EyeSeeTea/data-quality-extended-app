@@ -7,10 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { DataQualityWorkflowSettings } from "$/domain/entities/DataQualityWorkflowSettings";
 import { Future } from "$/domain/entities/generic/Future";
-import {
-    QualityAnalysisSection,
-    SectionRunParameters,
-} from "$/domain/entities/QualityAnalysisSection";
+import { SectionRunParameters } from "$/domain/entities/QualityAnalysisSection";
 import {
     createReport,
     anOutliersStepRunWith,
@@ -33,7 +30,9 @@ let workflowSettingsRepository: DataQualityWorkflowSettingsRepository;
 
 describe("AnalysisPage", () => {
     it("preselects the algorithm and threshold of the last run of Outliers", async () => {
-        givenAReport({ outliersRunWith: { algorithm: "MOD_Z_SCORE", threshold: "2" } });
+        givenAReport({
+            outliersRunWith: { type: "OUTLIERS", algorithm: "MOD_Z_SCORE", threshold: "2" },
+        });
 
         await openOutliersStep();
 
@@ -51,7 +50,9 @@ describe("AnalysisPage", () => {
     });
 
     it("preselects the default instead of a saved value that is not offered", async () => {
-        givenAReport({ outliersRunWith: { algorithm: "REMOVED", threshold: "9" } });
+        givenAReport({
+            outliersRunWith: { type: "OUTLIERS", algorithm: "REMOVED", threshold: "9" },
+        });
 
         await openOutliersStep();
 
@@ -60,7 +61,9 @@ describe("AnalysisPage", () => {
     });
 
     it("keeps the choice of the user when the report is updated", async () => {
-        givenAReport({ outliersRunWith: { algorithm: "MOD_Z_SCORE", threshold: "2" } });
+        givenAReport({
+            outliersRunWith: { type: "OUTLIERS", algorithm: "MOD_Z_SCORE", threshold: "2" },
+        });
         const user = await openOutliersStep();
 
         await chooseAlgorithm(user, "Minmax values");

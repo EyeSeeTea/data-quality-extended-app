@@ -136,6 +136,7 @@ describe("RunOutlierUseCase", () => {
 
         const saved = savedReport(analysisRepository);
         expect(saved.sections[0]?.runParameters).toEqual({
+            type: "OUTLIERS",
             algorithm: "MOD_Z_SCORE",
             threshold: "2",
         });

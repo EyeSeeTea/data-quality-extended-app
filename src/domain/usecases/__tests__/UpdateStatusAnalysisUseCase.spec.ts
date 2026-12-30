@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { Future } from "$/domain/entities/generic/Future";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
+import { SectionRunParameters } from "$/domain/entities/QualityAnalysisSection";
 import {
     createReport,
     anOutliersStepRunWith,
@@ -15,12 +16,17 @@ let repository: QualityAnalysisRepository;
 
 describe("UpdateStatusAnalysisUseCase", () => {
     it("keeps the parameters of each step when the status changes", async () => {
-        givenAReportWithOutliersRunWith({ algorithm: "MOD_Z_SCORE", threshold: "2" });
+        givenAReportWithOutliersRunWith({
+            type: "OUTLIERS",
+            algorithm: "MOD_Z_SCORE",
+            threshold: "2",
+        });
 
         await changeStatusTo("Completed");
 
         expect(savedReport().status).toEqual("Completed");
         expect(savedReport().sections[0]?.runParameters).toEqual({
+            type: "OUTLIERS",
             algorithm: "MOD_Z_SCORE",
             threshold: "2",
         });
@@ -28,7 +34,7 @@ describe("UpdateStatusAnalysisUseCase", () => {
 });
 
 /* Every test starts from new doubles */
-function givenAReportWithOutliersRunWith(runParameters: { algorithm: string; threshold: string }) {
+function givenAReportWithOutliersRunWith(runParameters: SectionRunParameters) {
     const report = createReport({
         sections: [anOutliersStepRunWith(runParameters)],
     });

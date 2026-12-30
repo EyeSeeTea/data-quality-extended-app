@@ -12,7 +12,10 @@ export interface QualityAnalysisSectionAttrs {
     runParameters?: SectionRunParameters;
 }
 
-export type SectionRunParameters = { algorithm?: string; threshold?: string };
+/** What a step was last run with. There is one variant for each type of step that saves it. */
+export type SectionRunParameters =
+    | { type: "OUTLIERS"; algorithm: string; threshold: string }
+    | { type: "VALIDATION"; validationRuleGroupId: Id };
 
 export const SECTION_PENDING_STATE = "pending";
 

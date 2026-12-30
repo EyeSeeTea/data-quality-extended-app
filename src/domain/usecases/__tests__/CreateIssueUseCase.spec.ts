@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { Future } from "$/domain/entities/generic/Future";
+import { SectionRunParameters } from "$/domain/entities/QualityAnalysisSection";
 import {
     aStep,
     createReport,
@@ -17,22 +18,32 @@ let issueRepository: IssueRepository;
 
 describe("CreateIssueUseCase", () => {
     it("keeps the parameters of the step where the issue is created", async () => {
-        givenAReportWithOutliersRunWith({ algorithm: "MOD_Z_SCORE", threshold: "2" });
+        givenAReportWithOutliersRunWith({
+            type: "OUTLIERS",
+            algorithm: "MOD_Z_SCORE",
+            threshold: "2",
+        });
 
         await createIssueIn("outliers");
 
         expect(savedOutliersParameters()).toEqual({
+            type: "OUTLIERS",
             algorithm: "MOD_Z_SCORE",
             threshold: "2",
         });
     });
 
     it("keeps the Outliers parameters when the issue is created in another step", async () => {
-        givenAReportWithOutliersRunWith({ algorithm: "MOD_Z_SCORE", threshold: "2" });
+        givenAReportWithOutliersRunWith({
+            type: "OUTLIERS",
+            algorithm: "MOD_Z_SCORE",
+            threshold: "2",
+        });
 
         await createIssueIn("manualIssues");
 
         expect(savedOutliersParameters()).toEqual({
+            type: "OUTLIERS",
             algorithm: "MOD_Z_SCORE",
             threshold: "2",
         });
@@ -40,7 +51,7 @@ describe("CreateIssueUseCase", () => {
 });
 
 /* Every test starts from new doubles */
-function givenAReportWithOutliersRunWith(runParameters: { algorithm: string; threshold: string }) {
+function givenAReportWithOutliersRunWith(runParameters: SectionRunParameters) {
     const report = createReport({
         sections: [anOutliersStepRunWith(runParameters), aStep("manualIssues")],
     });

@@ -80,13 +80,20 @@ describe("RerunQualityAnalysisUseCase", () => {
 
     it("keeps the parameters of each step in the new report", async () => {
         const original = createReport({
-            sections: [anOutliersStepRunWith({ algorithm: "MOD_Z_SCORE", threshold: "2" })],
+            sections: [
+                anOutliersStepRunWith({
+                    type: "OUTLIERS",
+                    algorithm: "MOD_Z_SCORE",
+                    threshold: "2",
+                }),
+            ],
         });
         givenASavedReport(original);
 
         const { copy } = await runAgain(original);
 
         expect(copy.sections[0]?.runParameters).toEqual({
+            type: "OUTLIERS",
             algorithm: "MOD_Z_SCORE",
             threshold: "2",
         });

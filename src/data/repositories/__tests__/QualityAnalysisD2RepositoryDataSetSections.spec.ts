@@ -84,7 +84,13 @@ describe("QualityAnalysisD2Repository step parameters", () => {
     it("saves the parameters of each step with its status", async () => {
         givenNoSavedEntry();
         const report = createReport({
-            sections: [anOutliersStepRunWith({ algorithm: "MOD_Z_SCORE", threshold: "2" })],
+            sections: [
+                anOutliersStepRunWith({
+                    type: "OUTLIERS",
+                    algorithm: "MOD_Z_SCORE",
+                    threshold: "2",
+                }),
+            ],
         });
 
         await whenSaving(report);
@@ -94,7 +100,7 @@ describe("QualityAnalysisD2Repository step parameters", () => {
             {
                 id: "outliers",
                 status: "success",
-                runParameters: { algorithm: "MOD_Z_SCORE", threshold: "2" },
+                runParameters: { type: "OUTLIERS", algorithm: "MOD_Z_SCORE", threshold: "2" },
             },
         ]);
     });
@@ -105,7 +111,7 @@ describe("QualityAnalysisD2Repository step parameters", () => {
                 {
                     id: "outliers",
                     status: "success",
-                    runParameters: { algorithm: "MOD_Z_SCORE", threshold: "2" },
+                    runParameters: { type: "OUTLIERS", algorithm: "MOD_Z_SCORE", threshold: "2" },
                 },
             ],
         });
@@ -113,6 +119,7 @@ describe("QualityAnalysisD2Repository step parameters", () => {
         const report = await whenReopening();
 
         expect(report.sections[0]?.runParameters).toEqual({
+            type: "OUTLIERS",
             algorithm: "MOD_Z_SCORE",
             threshold: "2",
         });

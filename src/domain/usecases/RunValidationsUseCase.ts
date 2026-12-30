@@ -67,7 +67,11 @@ export class RunValidationsUseCase {
                                     const analysisUpdate = this.analysisUseCase.updateAnalysis(
                                         analysis,
                                         options.sectionId,
-                                        issuesToSave.length
+                                        issuesToSave.length,
+                                        {
+                                            type: "VALIDATION",
+                                            validationRuleGroupId: options.validationRuleGroupId,
+                                        }
                                     );
                                     return this.analysisRepository
                                         .save([analysisUpdate], options.metadata)
