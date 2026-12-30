@@ -2,6 +2,7 @@ import React from "react";
 import { GetRows, TableConfig, useLoading, useSnackbar } from "@eyeseetea/d2-ui-components";
 
 import i18n from "$/utils/i18n";
+import { FutureData } from "$/data/api-futures";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
 import { useAppContext } from "$/webapp/contexts/app-context";
 import { analysisColumns } from "$/webapp/utils/analysis";
@@ -17,9 +18,10 @@ import { useTableUtils } from "./useTable";
 import { useMetadataItemContext } from "$/webapp/contexts/metadata-item-context";
 
 export function useTableConfig(props: UseTableConfigProps) {
-    const { onRemoveQualityAnalysis } = props;
+    const { onRemoveQualityAnalysis, canRerun } = props;
     const { actions } = useAnalysisTableActions({
         onDelete: onRemoveQualityAnalysis,
+        canRerun: canRerun,
     });
     const { saveColumns, columnsToShow } = useTableUtils<QualityAnalysis>({
         storageId: "analysis",
@@ -101,27 +103,47 @@ export function useAnalysisMethods(props: UseAnalysisMethodsProps) {
     const snackbar = useSnackbar();
     const loading = useLoading();
 
+    /* Shared by create and run again. onSuccess gets the new id; the caller decides what to do */
+    const runReportCreation = React.useCallback(
+        (creation: FutureData<Id>) => {
+            loading.show(true, i18n.t("Creating Data Quality Report..."));
+            creation.run(
+                id => {
+                    loading.hide();
+                    snackbar.success(i18n.t("Quality Analysis created"));
+                    onSuccess(id);
+                },
+                err => {
+                    snackbar.error(err.message);
+                    loading.hide();
+                }
+            );
+        },
+        [loading, onSuccess, snackbar]
+    );
+
     const createQualityAnalysis = React.useCallback(
         (module: Module, name: string) => {
-            loading.show(true, i18n.t("Creating Data Quality Report..."));
-            compositionRoot.qualityAnalysis.create
-                .execute({
+            runReportCreation(
+                compositionRoot.qualityAnalysis.create.execute({
                     qualityAnalysis: { module: module, name: name },
                     metadata: metadataItem,
                 })
-                .run(
-                    id => {
-                        loading.hide();
-                        snackbar.success(i18n.t("Quality Analysis created"));
-                        onSuccess(id);
-                    },
-                    err => {
-                        snackbar.error(err.message);
-                        loading.hide();
-                    }
-                );
+            );
         },
-        [compositionRoot.qualityAnalysis.create, loading, onSuccess, snackbar, metadataItem]
+        [compositionRoot.qualityAnalysis.create, runReportCreation, metadataItem]
+    );
+
+    const rerunQualityAnalysis = React.useCallback(
+        (qualityAnalysisId: Id) => {
+            runReportCreation(
+                compositionRoot.qualityAnalysis.rerun.execute({
+                    qualityAnalysisId: qualityAnalysisId,
+                    metadata: metadataItem,
+                })
+            );
+        },
+        [compositionRoot.qualityAnalysis.rerun, runReportCreation, metadataItem]
     );
 
     const removeQualityAnalysis = React.useCallback(
@@ -188,6 +210,7 @@ export function useAnalysisMethods(props: UseAnalysisMethodsProps) {
 
     return {
         createQualityAnalysis,
+        rerunQualityAnalysis,
         removeQualityAnalysis,
         saveQualityAnalysis: saveConfigQualityAnalysis,
         updateStatusQualityAnalysis,
@@ -195,4 +218,7 @@ export function useAnalysisMethods(props: UseAnalysisMethodsProps) {
 }
 
 type UseAnalysisMethodsProps = { onSuccess: (id: Id) => void; onRemove: () => void };
-type UseTableConfigProps = { onRemoveQualityAnalysis: (ids: string[], action: ActionType) => void };
+type UseTableConfigProps = {
+    onRemoveQualityAnalysis: (ids: string[], action: ActionType) => void;
+    canRerun: boolean;
+};

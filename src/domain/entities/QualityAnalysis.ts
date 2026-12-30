@@ -102,8 +102,44 @@ export class QualityAnalysis extends Struct<QualityAnalysisAttrs>() {
         });
     }
 
+    /* A new report to check the same data again: same configuration, nothing run yet */
+    copy(newValues: {
+        id: Id;
+        sequential: Sequential;
+        date: Date;
+    }): Either<ValidationError<QualityAnalysis>[], QualityAnalysis> {
+        return QualityAnalysis.build({
+            ...this._getAttributes(),
+            id: newValues.id,
+            sequential: newValues.sequential,
+            name: this.buildCopyName(newValues.date),
+            status: "In Progress",
+            lastModification: "",
+            sections: this.sections.map(section => {
+                return QualityAnalysisSection.create({
+                    ...section,
+                    status: QualityAnalysisSection.getInitialStatus(),
+                    issues: [],
+                });
+            }),
+        });
+    }
+
+    /* The date replaces the one of an earlier copy, so the name does not grow */
+    private buildCopyName(date: Date): string {
+        const month = String(date.getMonth() + 1).padStart(2, "0");
+        const day = String(date.getDate()).padStart(2, "0");
+        const originalName = this.name.replace(/ \(\d{4}-\d{2}-\d{2}\)$/, "");
+
+        return `${originalName} (${date.getFullYear()}-${month}-${day})`;
+    }
+
     static hasExecutedSections(qualityAnalysis: QualityAnalysis): boolean {
         return qualityAnalysis.sections.some(section => section.status !== "pending");
+    }
+
+    static buildSequential(value: string): Sequential {
+        return { value: `DQ-${value}` };
     }
 
     static buildDefaultName(name: string, prefix: string): string {

@@ -19,7 +19,7 @@ A report is a tracked entity (configuration in its attributes) plus a DataStore 
 
 **Saved on success, in the same write as the status.** Each run use case passes its parameters to `UCAnalysis.updateAnalysis`. A failed run writes nothing.
 
-**The copy is a domain rule.** `QualityAnalysis.buildRerun` takes the source report, a new id, a new sequential and the date; it keeps configuration and step parameters, and resets status, step statuses, issues and last modification. A new `RerunQualityAnalysisUseCase` reads the source, generates the sequential and saves. Alternative: extend `CreateQualityAnalysisUseCase`, rejected because that one builds from program defaults.
+**The copy is a domain rule.** `QualityAnalysis.copy` takes a new id, a new sequential and the date; it keeps configuration and step parameters, and resets status, step statuses, issues and last modification. A new `RerunQualityAnalysisUseCase` reads the source report, copies it, generates the sequential and saves. Alternative: extend `CreateQualityAnalysisUseCase`, rejected because that one builds from program defaults.
 
 **Name.** The source name with a ` (YYYY-MM-DD)` suffix, replacing an existing one so it does not grow.
 
