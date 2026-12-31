@@ -97,7 +97,11 @@ export class ValidateMidwiferyAndPersonnelUseCase {
                         const analysisToUpdate = this.analysisUseCase.updateAnalysis(
                             analysis,
                             options.sectionId,
-                            totalIssues
+                            totalIssues,
+                            {
+                                type: "MISSING_NURSES",
+                                disaggregationIds: options.disaggregationsIds,
+                            }
                         );
                         return this.analysisRepository
                             .save([analysisToUpdate], options.metadata)

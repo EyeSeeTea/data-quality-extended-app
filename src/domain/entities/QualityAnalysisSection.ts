@@ -17,6 +17,7 @@ export type SectionRunParameters =
     | { type: "OUTLIERS"; algorithm: string; threshold: string }
     | { type: "DISAGGREGATES"; disaggregationIds: Id[] }
     | { type: "DOUBLE_COUNTS_AND_MISSING_GP"; disaggregationIds: Id[]; threshold: string }
+    | { type: "MISSING_NURSES"; disaggregationIds: Id[] }
     | { type: "VALIDATION"; validationRuleGroupId: Id };
 
 export const SECTION_PENDING_STATE = "pending";

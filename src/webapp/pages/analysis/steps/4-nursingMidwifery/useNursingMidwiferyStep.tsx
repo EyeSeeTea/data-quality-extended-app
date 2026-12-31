@@ -31,8 +31,12 @@ export function useNursingMidwiferyStep(props: UseNursingMidwiferyStepProps) {
     }, [disaggregations]);
 
     React.useEffect(() => {
-        setSelectedDisagregations(disaggregationOptions.map(item => item.value));
-    }, [disaggregationOptions]);
+        const { runParameters } = section;
+        const savedIds =
+            runParameters?.type === "MISSING_NURSES" ? runParameters.disaggregationIds : undefined;
+
+        setSelectedDisagregations(savedIds ?? disaggregationOptions.map(item => item.value));
+    }, [disaggregationOptions, section]);
 
     const handleChange = React.useCallback((values: string[]) => {
         setSelectedDisagregations(values);
