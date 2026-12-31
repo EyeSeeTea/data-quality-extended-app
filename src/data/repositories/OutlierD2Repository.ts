@@ -20,8 +20,12 @@ export class OutlierD2Repository implements OutlierRepository {
                 params: {
                     ds: options.moduleId,
                     ou: options.countryIds,
-                    startDate: options.startDate,
-                    endDate: options.endDate,
+                    startDate: /^\d{4}$/.test(options.startDate)
+                        ? `${options.startDate}-01-01`
+                        : options.startDate,
+                    endDate: /^\d{4}$/.test(options.endDate)
+                        ? `${options.endDate}-12-31`
+                        : options.endDate,
                     algorithm: options.algorithm,
                     threshold: options.threshold,
                 },

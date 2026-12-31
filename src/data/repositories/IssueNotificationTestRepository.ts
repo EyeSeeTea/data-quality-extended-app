@@ -14,7 +14,7 @@ export class IssueNotificationTestRepository implements IssueNotificationReposit
             messages: [
                 {
                     id: "test-message-id",
-                    name: "Test Message",
+                    text: "Test Message",
                     sender: {
                         id: "test-sender-id",
                         displayName: "Test Sender",
