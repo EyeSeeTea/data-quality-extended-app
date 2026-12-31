@@ -20,7 +20,7 @@ export const DisaggregatesStep: React.FC<PageStepProps> = React.memo(props => {
     } = useDisaggregatesStep({
         analysis: analysis,
         updateAnalysis,
-        sectionId: section.id,
+        section,
         disaggregations,
     });
 

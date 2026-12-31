@@ -81,12 +81,7 @@ export class GetMissingDisaggregatesUseCase {
 
                     const allIssues = [...issues, ...issueMissingCombos];
 
-                    return this.saveIssues(
-                        allIssues,
-                        analysis,
-                        options.sectionId,
-                        options.metadata
-                    );
+                    return this.saveIssues(allIssues, analysis, options);
                 });
         });
     }
@@ -94,9 +89,10 @@ export class GetMissingDisaggregatesUseCase {
     private saveIssues(
         issues: QualityAnalysisIssue[],
         analysis: QualityAnalysis,
-        sectionId: Id,
-        metadata: MetadataItem
+        options: GetMissingDisaggregatesOptions
     ): FutureData<QualityAnalysis> {
+        const { sectionId, metadata, disaggregationsIds } = options;
+
         return this.issueUseCase
             .getRelatedIssues(issues, sectionId, metadata)
             .flatMap(issuesWithDissmised => {
@@ -106,7 +102,8 @@ export class GetMissingDisaggregatesUseCase {
                         const analysisUpdate = this.analysisUseCase.updateAnalysis(
                             analysis,
                             sectionId,
-                            issuesWithDissmised.length
+                            issuesWithDissmised.length,
+                            { type: "DISAGGREGATES", disaggregationIds: disaggregationsIds }
                         );
                         return this.analysisRepository
                             .save([analysisUpdate], metadata)

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useAppContext } from "$/webapp/contexts/app-context";
-import { Id } from "$/domain/entities/Ref";
+import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
 import { Option } from "$/webapp/entities/Option";
 import _ from "$/domain/entities/generic/Collection";
 import { UpdateAnalysisState } from "$/webapp/pages/analysis/AnalysisPage";
@@ -10,7 +10,7 @@ import { useMetadataItemContext } from "$/webapp/contexts/metadata-item-context"
 import { SectionDisaggregation } from "$/domain/entities/SectionDisaggregation";
 
 export function useDisaggregatesStep(props: UseDisaggregatesStepProps) {
-    const { analysis, sectionId, updateAnalysis, disaggregations } = props;
+    const { analysis, section, updateAnalysis, disaggregations } = props;
     const { compositionRoot } = useAppContext();
     const { metadataItem } = useMetadataItemContext();
 
@@ -31,8 +31,12 @@ export function useDisaggregatesStep(props: UseDisaggregatesStepProps) {
     }, [disaggregations]);
 
     React.useEffect(() => {
-        setSelectedDisaggregations(disaggregationOptions.map(item => item.value));
-    }, [disaggregationOptions]);
+        const { runParameters } = section;
+        const savedIds =
+            runParameters?.type === "DISAGGREGATES" ? runParameters.disaggregationIds : undefined;
+
+        setSelectedDisaggregations(savedIds ?? disaggregationOptions.map(item => item.value));
+    }, [disaggregationOptions, section]);
 
     const handleChange = React.useCallback((values: string[]) => {
         setSelectedDisaggregations(values);
@@ -45,7 +49,7 @@ export function useDisaggregatesStep(props: UseDisaggregatesStepProps) {
             .execute({
                 analysisId: analysis.id,
                 disaggregationsIds: selectedDisaggregations,
-                sectionId: sectionId,
+                sectionId: section.id,
                 metadata: metadataItem,
                 sectionDisaggregations: disaggregations || [],
             })
@@ -65,7 +69,7 @@ export function useDisaggregatesStep(props: UseDisaggregatesStepProps) {
         compositionRoot.missingDisaggregates.get,
         metadataItem,
         reload,
-        sectionId,
+        section.id,
         selectedDisaggregations,
         updateAnalysis,
         disaggregations,
@@ -85,7 +89,7 @@ export function useDisaggregatesStep(props: UseDisaggregatesStepProps) {
 
 type UseDisaggregatesStepProps = {
     analysis: QualityAnalysis;
-    sectionId: Id;
+    section: QualityAnalysisSection;
     updateAnalysis: UpdateAnalysisState;
     disaggregations: Maybe<SectionDisaggregation[]>;
 };
