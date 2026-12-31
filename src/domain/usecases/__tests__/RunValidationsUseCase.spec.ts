@@ -10,6 +10,7 @@ import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysis
 import { ValidationRuleAnalysisRepository } from "$/domain/repositories/ValidationRuleAnalysisRepository";
 import { ValidationRuleGroupRepository } from "$/domain/repositories/ValidationRuleGroupRepository";
 import { RunValidationsUseCase } from "$/domain/usecases/RunValidationsUseCase";
+import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
 let analysisRepository: QualityAnalysisRepository;
 let issueRepository: IssueRepository;
@@ -50,10 +51,7 @@ function givenAReportWithoutBrokenRules() {
     when(analysisRepository.getById(anything(), anything())).thenReturn(Future.success(report));
     when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
 
-    issueRepository = mock<IssueRepository>();
-    when(issueRepository.get(anything())).thenReturn(
-        Future.success({ rows: [], pagination: { page: 1, pageSize: 10, pageCount: 1, total: 0 } })
-    );
+    issueRepository = mockIssueRepositoryWithoutIssues();
 
     validationRuleGroupRepository = mock<ValidationRuleGroupRepository>();
     when(validationRuleGroupRepository.getById(anything())).thenReturn(

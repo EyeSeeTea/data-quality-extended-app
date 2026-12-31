@@ -9,6 +9,7 @@ import { IssueRepository } from "$/domain/repositories/IssueRepository";
 import { ModuleRepository } from "$/domain/repositories/ModuleRepository";
 import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { GetMissingDisaggregatesUseCase } from "$/domain/usecases/GetMissingDisaggregatesUseCase";
+import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
 let analysisRepository: QualityAnalysisRepository;
 let moduleRepository: ModuleRepository;
@@ -57,10 +58,7 @@ function givenAReportWithoutMissingValues() {
     dataValueRepository = mock<DataValueRepository>();
     when(dataValueRepository.get(anything())).thenReturn(Future.success([]));
 
-    issueRepository = mock<IssueRepository>();
-    when(issueRepository.get(anything())).thenReturn(
-        Future.success({ rows: [], pagination: { page: 1, pageSize: 10, pageCount: 1, total: 0 } })
-    );
+    issueRepository = mockIssueRepositoryWithoutIssues();
 }
 
 function givenAReportWhoseValuesCannotBeRead(message: string) {

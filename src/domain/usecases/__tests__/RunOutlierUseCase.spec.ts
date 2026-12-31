@@ -8,10 +8,10 @@ import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
 import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
 import { aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { Id } from "$/domain/entities/Ref";
-import { IssueRepository } from "$/domain/repositories/IssueRepository";
 import { OutlierRepository } from "$/domain/repositories/OutlierRepository";
 import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { RunOutlierUseCase } from "$/domain/usecases/RunOutlierUseCase";
+import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
 describe("RunOutlierUseCase", () => {
     it("analyses only the data elements of the selected sections", async () => {
@@ -214,10 +214,7 @@ function givenAReport(options: {
     );
     when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
 
-    const issueRepository = mock<IssueRepository>();
-    when(issueRepository.get(anything())).thenReturn(
-        Future.success({ rows: [], pagination: { page: 1, pageSize: 10, pageCount: 1, total: 0 } })
-    );
+    const issueRepository = mockIssueRepositoryWithoutIssues();
 
     const outlierRepository = mock<OutlierRepository>();
     when(outlierRepository.export(anything())).thenReturn(

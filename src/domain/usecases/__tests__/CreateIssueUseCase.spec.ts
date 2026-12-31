@@ -12,6 +12,7 @@ import {
 import { IssueRepository } from "$/domain/repositories/IssueRepository";
 import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { CreateIssueUseCase } from "$/domain/usecases/CreateIssueUseCase";
+import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
 let analysisRepository: QualityAnalysisRepository;
 let issueRepository: IssueRepository;
@@ -60,10 +61,7 @@ function givenAReportWithOutliersRunWith(runParameters: SectionRunParameters) {
     when(analysisRepository.getById(anything(), anything())).thenReturn(Future.success(report));
     when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
 
-    issueRepository = mock<IssueRepository>();
-    when(issueRepository.get(anything())).thenReturn(
-        Future.success({ rows: [], pagination: { page: 1, pageSize: 10, pageCount: 1, total: 0 } })
-    );
+    issueRepository = mockIssueRepositoryWithoutIssues();
     when(issueRepository.create(anything(), anything(), anything())).thenReturn(
         Future.success(undefined)
     );
