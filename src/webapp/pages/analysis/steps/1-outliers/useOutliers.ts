@@ -3,6 +3,7 @@ import React from "react";
 import { useAppContext } from "$/webapp/contexts/app-context";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
 import { Id } from "$/domain/entities/Ref";
+import { DataQualityWorkflowSettings } from "$/domain/entities/DataQualityWorkflowSettings";
 import { Maybe } from "$/utils/ts-utils";
 import { useMetadataItemContext } from "$/webapp/contexts/metadata-item-context";
 
@@ -23,6 +24,23 @@ export const algorithmList = [
     { value: "MOD_Z_SCORE", text: "Modified Z-score" },
     { value: "MIN_MAX", text: "Minmax values" },
 ];
+
+/** The parameters of the last run of Outliers that are still offered in its dropdowns */
+export function getSavedOutlierFilters(
+    analysis: Maybe<QualityAnalysis>,
+    workflowSettings: Maybe<DataQualityWorkflowSettings>
+): Partial<OutlierFilters> {
+    const step = workflowSettings?.steps.find(step => step.type === "OUTLIERS");
+    const section = analysis?.sections.find(section => section.id === step?.sectionId);
+    const parameters = section?.runParameters;
+    if (parameters?.type !== "OUTLIERS") return {};
+    const { algorithm, threshold } = parameters;
+
+    return {
+        ...(algorithmList.some(item => item.value === algorithm) ? { algorithm } : {}),
+        ...(thresholdList.some(item => item.value === threshold) ? { threshold } : {}),
+    };
+}
 
 export function useAnalysisOutlier(props: UseRunAnalysisProps) {
     const { onSucess } = props;
@@ -65,6 +83,7 @@ export function useAnalysisOutlier(props: UseRunAnalysisProps) {
     };
 }
 
+export type OutlierFilters = { algorithm: string; threshold: string };
 type UseRunAnalysisProps = { onSucess: (qualityAnalysis: QualityAnalysis) => void };
 type RunAnalysisOptionsProps = {
     algorithm: string;

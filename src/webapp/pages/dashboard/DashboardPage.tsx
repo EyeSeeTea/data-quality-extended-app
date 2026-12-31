@@ -40,27 +40,38 @@ export const DashboardPage: React.FC = React.memo(() => {
     const history = useHistory();
     const { currentUser } = useAppContext();
 
-    const { createQualityAnalysis, removeQualityAnalysis, updateStatusQualityAnalysis } =
-        useAnalysisMethods({
-            onSuccess: id => {
-                history.push(`/${qualityIssuesProgramCode}/analysis/${id}`);
-            },
-            onRemove: () => {
-                setSelectedIds(undefined);
-                refreshReload(reload + 1);
-            },
-        });
+    /* Stable, because the table actions depend on it and the table reloads when they change */
+    const openAnalysis = React.useCallback(
+        (id: Id) => history.push(`/${qualityIssuesProgramCode}/analysis/${id}`),
+        [history, qualityIssuesProgramCode]
+    );
+
+    const {
+        createQualityAnalysis,
+        rerunQualityAnalysis,
+        removeQualityAnalysis,
+        updateStatusQualityAnalysis,
+    } = useAnalysisMethods({
+        onSuccess: openAnalysis,
+        onRemove: () => {
+            setSelectedIds(undefined);
+            refreshReload(reload + 1);
+        },
+    });
 
     const { tableConfig } = useTableConfig({
+        canRerun: currentUser.isAdmin(),
         onRemoveQualityAnalysis: React.useCallback(
             (ids, action) => {
                 if (action === "open" && ids[0]) {
-                    history.push(`/${qualityIssuesProgramCode}/analysis/${ids[0]}`);
+                    openAnalysis(ids[0]);
+                } else if (action === "rerun" && ids[0]) {
+                    rerunQualityAnalysis(ids[0]);
                 } else {
                     setSelectedIds({ action, ids });
                 }
             },
-            [history, qualityIssuesProgramCode]
+            [openAnalysis, rerunQualityAnalysis]
         ),
     });
 

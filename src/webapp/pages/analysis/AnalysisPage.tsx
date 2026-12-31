@@ -16,6 +16,10 @@ import { Code } from "$/domain/entities/Ref";
 import { useDataQualityWorkflowSettings } from "$/webapp/hooks/useDataQualityWorkflowSettings";
 import { buildStepsFromSections, useStyles } from "$/webapp/pages/analysis/buildStepsFromSections";
 import { SectionDisaggregation } from "$/domain/entities/SectionDisaggregation";
+import {
+    getSavedOutlierFilters,
+    OutlierFilters,
+} from "$/webapp/pages/analysis/steps/1-outliers/useOutliers";
 
 const defaultOutlierParams = { algorithm: "Z_SCORE", threshold: "3" };
 
@@ -36,16 +40,26 @@ export const AnalysisPage: React.FC<PageProps> = React.memo(() => {
     const loading = useLoading();
     const snackbar = useSnackbar();
     const classes = useStyles();
-    const [qualityFilters, setQualityFilters] = React.useState(defaultOutlierParams);
+    /* Only what the user picks: the report is not loaded yet on the first render */
+    const [userFilters, setUserFilters] = React.useState<Partial<OutlierFilters>>({});
+    /* Memoised because a new object would remount the steps on every render */
+    const qualityFilters = React.useMemo(
+        () => ({
+            ...defaultOutlierParams,
+            ...getSavedOutlierFilters(analysis, workflowSettings),
+            ...userFilters,
+        }),
+        [analysis, workflowSettings, userFilters]
+    );
     const [countrySelected, setCountrySelected] = React.useState(false);
 
     const onFilterChange = React.useCallback<
         (value: Maybe<string>, filterAttribute: string) => void
     >(
         (value, filterAttribute) => {
-            setQualityFilters(prev => ({ ...prev, [filterAttribute]: value }));
+            setUserFilters(prev => ({ ...prev, [filterAttribute]: value }));
         },
-        [setQualityFilters]
+        [setUserFilters]
     );
 
     const onBackToDashboard = () => {
@@ -151,7 +165,7 @@ export type PageStepProps = {
     section: QualityAnalysisSection;
     updateAnalysis: UpdateAnalysisState;
     title: string;
-    qualityFilters: { algorithm: string; threshold: string };
+    qualityFilters: OutlierFilters;
     updateQualityFilters: (value: Maybe<string>, filterAttribute: string) => void;
     disaggregations: Maybe<SectionDisaggregation[]>;
 };

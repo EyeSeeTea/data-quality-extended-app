@@ -107,6 +107,9 @@ msgstr ""
 msgid "Open analysis"
 msgstr ""
 
+msgid "Run again"
+msgstr ""
+
 msgid "Mark as Complete"
 msgstr ""
 

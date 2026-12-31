@@ -65,3 +65,29 @@ describe("QualityAnalysis.changeModule", () => {
         expect(changed.dataSetSections).toEqual(["immunization"]);
     });
 });
+
+describe("QualityAnalysis.copy name", () => {
+    it("adds the date of the copy", () => {
+        const report = givenAReportNamed("TB annual");
+
+        const copy = copyOn(report, new Date(2026, 11, 29));
+
+        expect(copy.name).toEqual("TB annual (2026-12-29)");
+    });
+
+    it("replaces the date of an earlier copy", () => {
+        const report = givenAReportNamed("TB annual (2026-12-29)");
+
+        const copy = copyOn(report, new Date(2027, 0, 15));
+
+        expect(copy.name).toEqual("TB annual (2027-01-15)");
+    });
+});
+
+function givenAReportNamed(name: string): QualityAnalysis {
+    return createReport({ name: name });
+}
+
+function copyOn(report: QualityAnalysis, date: Date): QualityAnalysis {
+    return report.copy({ id: "copy", sequential: { value: "DQ-2" }, date: date }).get();
+}

@@ -8,10 +8,10 @@ import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
 import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
 import { aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { Id } from "$/domain/entities/Ref";
-import { IssueRepository } from "$/domain/repositories/IssueRepository";
 import { OutlierRepository } from "$/domain/repositories/OutlierRepository";
-import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { RunOutlierUseCase } from "$/domain/usecases/RunOutlierUseCase";
+import { InMemoryQualityAnalysisRepository } from "$/domain/repositories/__tests__/InMemoryQualityAnalysisRepository";
+import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
 describe("RunOutlierUseCase", () => {
     it("analyses only the data elements of the selected sections", async () => {
@@ -121,6 +121,40 @@ describe("RunOutlierUseCase", () => {
         expect(saved.dataSetSections).toEqual(["immunization"]);
         expect(stepStatuses(saved)).toEqual({ outliers: "success", validation: "pending" });
     });
+
+    it("records the algorithm and threshold of a successful run in its step", async () => {
+        const metadata = givenADataSetWithSections({ immunization: ["bcg"] });
+        const { useCase, analysisRepository } = givenAReport({
+            selected: [],
+            steps: [aStep("outliers")],
+        });
+
+        await whenRunningOutliers(useCase, metadata, {
+            algorithm: "MOD_Z_SCORE",
+            threshold: "2",
+        });
+
+        const saved = savedReport(analysisRepository);
+        expect(saved.sections[0]?.runParameters).toEqual({
+            type: "OUTLIERS",
+            algorithm: "MOD_Z_SCORE",
+            threshold: "2",
+        });
+    });
+
+    it("saves nothing when the run fails", async () => {
+        const metadata = givenADataSetWithSections({ immunization: ["bcg"] });
+        const { useCase, analysisRepository } = givenAReport({
+            selected: [],
+            steps: [aStep("outliers")],
+            analysisError: "Analytics is not available",
+        });
+
+        const result = whenRunningOutliers(useCase, metadata);
+
+        await expect(result).rejects.toThrow("Analytics is not available");
+        expectNothingSaved(analysisRepository);
+    });
 });
 
 const noNumericDataElements = "The selected dataset sections have no numeric data elements";
@@ -167,38 +201,42 @@ function buildSections(dataElementsBySection: TestSections) {
     }));
 }
 
-function givenAReport(options: { selected: Id[]; steps?: QualityAnalysisSection[] }) {
-    const analysisRepository = mock<QualityAnalysisRepository>();
-    when(analysisRepository.getById(anything(), anything())).thenReturn(
-        Future.success(
-            createReport({ dataSetSections: options.selected, sections: options.steps ?? [] })
-        )
-    );
-    when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
+function givenAReport(options: {
+    selected: Id[];
+    steps?: QualityAnalysisSection[];
+    analysisError?: string;
+}) {
+    const report = createReport({
+        dataSetSections: options.selected,
+        sections: options.steps ?? [],
+    });
+    const analysisRepository = new InMemoryQualityAnalysisRepository([report]);
 
-    const issueRepository = mock<IssueRepository>();
-    when(issueRepository.get(anything())).thenReturn(
-        Future.success({ rows: [], pagination: { page: 1, pageSize: 10, pageCount: 1, total: 0 } })
-    );
+    const issueRepository = mockIssueRepositoryWithoutIssues();
 
     const outlierRepository = mock<OutlierRepository>();
-    when(outlierRepository.export(anything())).thenReturn(Future.success([]));
+    when(outlierRepository.export(anything())).thenReturn(
+        options.analysisError ? Future.error(new Error(options.analysisError)) : Future.success([])
+    );
 
     const useCase = new RunOutlierUseCase(
         instance(outlierRepository),
-        instance(analysisRepository),
+        analysisRepository,
         instance(issueRepository)
     );
 
     return { useCase, outlierRepository, analysisRepository };
 }
 
-function whenRunningOutliers(useCase: RunOutlierUseCase, metadata: MetadataItem) {
+function whenRunningOutliers(
+    useCase: RunOutlierUseCase,
+    metadata: MetadataItem,
+    parameters = { algorithm: "Z_SCORE", threshold: "3" }
+) {
     return useCase
         .execute({
             qualityAnalysisId: "report1",
-            algorithm: "Z_SCORE",
-            threshold: "3",
+            ...parameters,
             sectionId: "outliers",
             metadata: metadata,
         })
@@ -209,11 +247,12 @@ function expectNothingAnalysed(outlierRepository: OutlierRepository) {
     verify(outlierRepository.export(anything())).never();
 }
 
-function savedReport(analysisRepository: QualityAnalysisRepository) {
-    const [reports] = capture(analysisRepository.save).last();
-    const [report] = reports;
-    if (!report) throw new Error("No report was saved");
-    return report;
+function expectNothingSaved(analysisRepository: InMemoryQualityAnalysisRepository) {
+    expect(analysisRepository.savedReports()).toEqual([]);
+}
+
+function savedReport(analysisRepository: InMemoryQualityAnalysisRepository) {
+    return analysisRepository.firstSavedReport();
 }
 
 function stepStatuses(report: QualityAnalysis) {

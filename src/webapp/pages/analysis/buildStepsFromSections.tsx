@@ -17,6 +17,7 @@ import { ConfigurationStep } from "$/webapp/pages/analysis/steps/ConfigurationSt
 import { SummaryStep } from "$/webapp/pages/analysis/SummaryStep";
 import { DataQualityWorkflowSettings } from "$/domain/entities/DataQualityWorkflowSettings";
 import { isStepWithDisagg } from "$/domain/entities/StepSettings";
+import { OutlierFilters } from "$/webapp/pages/analysis/steps/1-outliers/useOutliers";
 
 export const useStyles = makeStyles(() => ({
     circle: {
@@ -75,7 +76,7 @@ export function buildStepsFromSections(options: {
     analysis: QualityAnalysis;
     updateAnalysis: UpdateAnalysisState;
     classes: ClassNameMap<"circle" | "pending" | "completed" | "error" | "largeIcon">;
-    filters: { algorithm: string; threshold: string };
+    filters: OutlierFilters;
     onFilterChange: (value: Maybe<string>, filterAttribute: string) => void;
     setCountrySelected: React.Dispatch<React.SetStateAction<boolean>>;
     workflowSettings: DataQualityWorkflowSettings;

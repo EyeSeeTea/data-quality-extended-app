@@ -9,7 +9,16 @@ export interface QualityAnalysisSectionAttrs {
     issues: QualityAnalysisIssue[];
     status: string;
     position: number;
+    runParameters?: SectionRunParameters;
 }
+
+/** What a step was last run with. There is one variant for each type of step that saves it. */
+export type SectionRunParameters =
+    | { type: "OUTLIERS"; algorithm: string; threshold: string }
+    | { type: "DISAGGREGATES"; disaggregationIds: Id[] }
+    | { type: "DOUBLE_COUNTS_AND_MISSING_GP"; disaggregationIds: Id[]; threshold: string }
+    | { type: "MISSING_NURSES"; disaggregationIds: Id[] }
+    | { type: "VALIDATION"; validationRuleGroupId: Id };
 
 export const SECTION_PENDING_STATE = "pending";
 

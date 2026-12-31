@@ -1,6 +1,9 @@
 import { Module } from "$/domain/entities/Module";
 import { QualityAnalysis, QualityAnalysisAttrs } from "$/domain/entities/QualityAnalysis";
-import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
+import {
+    QualityAnalysisSection,
+    SectionRunParameters,
+} from "$/domain/entities/QualityAnalysisSection";
 
 /* A module named after its id */
 export function aModule(id: string): Module {
@@ -16,6 +19,13 @@ export function aStep(id: string, status = "pending"): QualityAnalysisSection {
         position: 1,
         status: status,
     });
+}
+
+export function anOutliersStepRunWith(
+    runParameters: SectionRunParameters | undefined,
+    status = "success"
+): QualityAnalysisSection {
+    return QualityAnalysisSection.create({ ...aStep("outliers", status), runParameters });
 }
 
 /* A step of a report that has already run */

@@ -91,6 +91,7 @@ import { UserGroupRepository } from "$/domain/repositories/UserGroupRepository";
 import { UserGroupD2Repository } from "$/data/repositories/UserGroupD2Repository";
 import { UserGroupTestRepository } from "$/data/repositories/UserGroupTestRepository";
 import { GetIssueNotificationsUseCase } from "$/domain/usecases/GetIssueNotificationsUseCase";
+import { RerunQualityAnalysisUseCase } from "$/domain/usecases/RerunQualityAnalysisUseCase";
 
 export type CompositionRoot = ReturnType<typeof getCompositionRoot>;
 
@@ -136,6 +137,10 @@ function getCompositionRoot(repositories: Repositories) {
                 repositories.usersRepository,
                 repositories.settingsRepository,
                 repositories.analysisSectionRepository,
+                repositories.sequentialRepository
+            ),
+            rerun: new RerunQualityAnalysisUseCase(
+                repositories.qualityAnalysisRepository,
                 repositories.sequentialRepository
             ),
             remove: new RemoveQualityUseCase(repositories.qualityAnalysisRepository),

@@ -9,6 +9,7 @@ import _ from "$/domain/entities/generic/Collection";
 import { useMetadataItemContext } from "$/webapp/contexts/metadata-item-context";
 import { Option } from "$/webapp/entities/Option";
 import { SectionDisaggregation } from "$/domain/entities/SectionDisaggregation";
+import { getPreselectedDisaggregations } from "$/webapp/pages/analysis/steps/getPreselectedDisaggregations";
 
 export function useNursingMidwiferyStep(props: UseNursingMidwiferyStepProps) {
     const { analysis, section, updateAnalysis, disaggregations } = props;
@@ -31,8 +32,14 @@ export function useNursingMidwiferyStep(props: UseNursingMidwiferyStepProps) {
     }, [disaggregations]);
 
     React.useEffect(() => {
-        setSelectedDisagregations(disaggregationOptions.map(item => item.value));
-    }, [disaggregationOptions]);
+        const { runParameters } = section;
+        const savedIds =
+            runParameters?.type === "MISSING_NURSES" ? runParameters.disaggregationIds : undefined;
+
+        const offeredIds = disaggregationOptions.map(item => item.value);
+
+        setSelectedDisagregations(getPreselectedDisaggregations(savedIds, offeredIds));
+    }, [disaggregationOptions, section]);
 
     const handleChange = React.useCallback((values: string[]) => {
         setSelectedDisagregations(values);

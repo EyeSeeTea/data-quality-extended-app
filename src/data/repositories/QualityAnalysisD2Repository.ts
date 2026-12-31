@@ -28,6 +28,7 @@ import {
 } from "$/domain/entities/QualityAnalysisStatus";
 import {
     QualityAnalysisSection,
+    SectionRunParameters,
     SECTION_PENDING_STATE,
 } from "$/domain/entities/QualityAnalysisSection";
 import { D2User } from "$/data/common/D2User";
@@ -335,7 +336,11 @@ export class QualityAnalysisD2Repository implements QualityAnalysisRepository {
     ): SectionInfo[] {
         return programStages.map(programStage => {
             const section = response?.sections?.find(section => section.id === programStage.id);
-            return { id: programStage.id, status: section?.status || SECTION_PENDING_STATE };
+            return {
+                id: programStage.id,
+                status: section?.status || SECTION_PENDING_STATE,
+                runParameters: section?.runParameters,
+            };
         });
     }
 
@@ -347,7 +352,11 @@ export class QualityAnalysisD2Repository implements QualityAnalysisRepository {
                 if (!qAnalysis) return undefined;
                 if (qAnalysis.sections.length === 0) return undefined;
                 const sections = qAnalysis.sections.map(section => {
-                    return { id: section.id, status: section.status };
+                    return {
+                        id: section.id,
+                        status: section.status,
+                        runParameters: section.runParameters,
+                    };
                 });
                 return apiToFuture(dataStore.get<Maybe<D2AnalysisDataStore>>(qualityId)).flatMap(
                     savedEntry => {
@@ -744,6 +753,7 @@ export class QualityAnalysisD2Repository implements QualityAnalysisRepository {
                 issues: qaIssues.filter(issue => issue.type === programStage.id),
                 position: index + 1,
                 status: sectionData?.status || "",
+                runParameters: sectionData?.runParameters,
             });
         });
     }
@@ -774,5 +784,5 @@ export class QualityAnalysisD2Repository implements QualityAnalysisRepository {
 }
 
 type D2AnalysisDataStore = { sections: SectionInfo[]; dataSetSections?: Id[] };
-type SectionInfo = { id: Id; status: string };
+type SectionInfo = { id: Id; status: string; runParameters?: SectionRunParameters };
 type AnalysisSectionStatus = { id: Id; extraInfo: Maybe<SectionInfo[]>; dataSetSections: Id[] };

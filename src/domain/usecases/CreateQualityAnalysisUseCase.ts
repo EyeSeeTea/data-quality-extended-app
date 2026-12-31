@@ -55,7 +55,7 @@ export class CreateQualityAnalysisUseCase {
                 lastModification: "",
                 countriesAnalysis: countryIds,
                 dataSetSections: [],
-                sequential: { value: `DQ-${sequential.value}` },
+                sequential: QualityAnalysis.buildSequential(sequential.value),
             }).match({
                 error: errors => {
                     const errorMessages = getErrors(errors);
