@@ -1,19 +1,18 @@
 import { waitFor } from "@testing-library/react";
 import { anything, instance, mock, when } from "ts-mockito";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { Future } from "$/domain/entities/generic/Future";
 import {
     QualityAnalysisSection,
     SectionRunParameters,
 } from "$/domain/entities/QualityAnalysisSection";
-import { aModule, aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
+import { aModule, aStep } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { ModuleRepository } from "$/domain/repositories/ModuleRepository";
-import { getReactComponent, getTestContext } from "$/utils/tests";
-import { MetadataItemContext } from "$/webapp/contexts/metadata-item-context";
+import { getTestContext } from "$/utils/tests";
 import { selector } from "$/webapp/pages/analysis/__tests__/analysisTestHelpers";
 import { GeneralPractitionersStep } from "$/webapp/pages/analysis/steps/3-general-practitioners/GeneralPractitionersStep";
+import { renderPageStep } from "$/webapp/pages/analysis/steps/__tests__/renderPageStep";
 
 describe("GeneralPractitionersStep", () => {
     it("preselects the disaggregations and threshold of the last run", async () => {
@@ -54,20 +53,9 @@ function renderPractitionersStep(options: {
     };
     const section = QualityAnalysisSection.create({ ...aStep("practitioners"), runParameters });
 
-    getReactComponent(
-        <MetadataItemContext.Provider
-            value={{ metadataItem: createMetadata(), setMetadataItem: vi.fn() }}
-        >
-            <GeneralPractitionersStep
-                analysis={createReport({ sections: [section] })}
-                section={section}
-                title="General Practitioners"
-                updateAnalysis={vi.fn()}
-                qualityFilters={{ algorithm: "Z_SCORE", threshold: "3" }}
-                updateQualityFilters={vi.fn()}
-                disaggregations={undefined}
-            />
-        </MetadataItemContext.Provider>,
+    renderPageStep(
+        GeneralPractitionersStep,
+        { section, title: "General Practitioners" },
         getTestContext({ moduleRepository: aDataSetDisaggregatedBy(options.disaggregations) })
     );
 }

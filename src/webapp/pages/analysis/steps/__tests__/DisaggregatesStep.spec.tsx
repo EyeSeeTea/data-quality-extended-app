@@ -1,12 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
-import { aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
-import { getReactComponent } from "$/utils/tests";
-import { MetadataItemContext } from "$/webapp/contexts/metadata-item-context";
+import { aStep } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { selector } from "$/webapp/pages/analysis/__tests__/analysisTestHelpers";
 import { DisaggregatesStep } from "$/webapp/pages/analysis/steps/2-disaggregates/DisaggregatesStep";
+import { renderPageStep } from "$/webapp/pages/analysis/steps/__tests__/renderPageStep";
 
 describe("DisaggregatesStep", () => {
     it("preselects the disaggregations of the last run", () => {
@@ -40,28 +38,18 @@ function renderDisaggregatesStep(options: {
             : undefined,
     });
 
-    getReactComponent(
-        <MetadataItemContext.Provider
-            value={{ metadataItem: createMetadata(), setMetadataItem: vi.fn() }}
-        >
-            <DisaggregatesStep
-                analysis={createReport({ sections: [section] })}
-                section={section}
-                title="Disaggregates"
-                updateAnalysis={vi.fn()}
-                qualityFilters={{ algorithm: "Z_SCORE", threshold: "3" }}
-                updateQualityFilters={vi.fn()}
-                disaggregations={options.disaggregations.map(id => ({
-                    id,
-                    disaggregationId: id,
-                    name: id,
-                    type: "combos",
-                    combinations: [],
-                    nursingMidwifery: undefined,
-                }))}
-            />
-        </MetadataItemContext.Provider>
-    );
+    renderPageStep(DisaggregatesStep, {
+        section,
+        title: "Disaggregates",
+        disaggregations: options.disaggregations.map(id => ({
+            id,
+            disaggregationId: id,
+            name: id,
+            type: "combos",
+            combinations: [],
+            nursingMidwifery: undefined,
+        })),
+    });
 }
 
 function selectedDisaggregations() {

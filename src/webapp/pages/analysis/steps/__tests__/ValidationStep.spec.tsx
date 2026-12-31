@@ -1,14 +1,12 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection";
-import { aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
-import { getReactComponent } from "$/utils/tests";
-import { MetadataItemContext } from "$/webapp/contexts/metadata-item-context";
+import { aStep } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { selector } from "$/webapp/pages/analysis/__tests__/analysisTestHelpers";
 import { ValidationStep } from "$/webapp/pages/analysis/steps/5-validation/ValidationStep";
+import { renderPageStep } from "$/webapp/pages/analysis/steps/__tests__/renderPageStep";
 
 describe("ValidationStep", () => {
     it("preselects the rule group of the last run", async () => {
@@ -34,20 +32,9 @@ function renderValidationStep(options: { lastRunWith: string; ruleGroups: string
         runParameters: { type: "VALIDATION", validationRuleGroupId: options.lastRunWith },
     });
 
-    getReactComponent(
-        <MetadataItemContext.Provider
-            value={{ metadataItem: createMetadata(), setMetadataItem: vi.fn() }}
-        >
-            <ValidationStep
-                analysis={createReport({ sections: [section] })}
-                section={section}
-                title="Validation"
-                updateAnalysis={vi.fn()}
-                qualityFilters={{ algorithm: "Z_SCORE", threshold: "3" }}
-                updateQualityFilters={vi.fn()}
-                disaggregations={undefined}
-            />
-        </MetadataItemContext.Provider>,
+    renderPageStep(
+        ValidationStep,
+        { section, title: "Validation" },
         {
             validationRuleGroups: options.ruleGroups.map(id => ({
                 id,

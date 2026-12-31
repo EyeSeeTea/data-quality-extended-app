@@ -1,15 +1,13 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 
-import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
 import {
     QualityAnalysisSection,
     SectionRunParameters,
 } from "$/domain/entities/QualityAnalysisSection";
-import { aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
-import { getReactComponent } from "$/utils/tests";
-import { MetadataItemContext } from "$/webapp/contexts/metadata-item-context";
+import { aStep } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { selector } from "$/webapp/pages/analysis/__tests__/analysisTestHelpers";
 import { NursingMidwiferyStep } from "$/webapp/pages/analysis/steps/4-nursingMidwifery/NursingMidwiferyStep";
+import { renderPageStep } from "$/webapp/pages/analysis/steps/__tests__/renderPageStep";
 
 describe("NursingMidwiferyStep", () => {
     it("preselects the disaggregations of the last run", () => {
@@ -42,28 +40,18 @@ function renderNursingStep(options: {
     };
     const section = QualityAnalysisSection.create({ ...aStep("nursing"), runParameters });
 
-    getReactComponent(
-        <MetadataItemContext.Provider
-            value={{ metadataItem: createMetadata(), setMetadataItem: vi.fn() }}
-        >
-            <NursingMidwiferyStep
-                analysis={createReport({ sections: [section] })}
-                section={section}
-                title="Nursing and Midwifery"
-                updateAnalysis={vi.fn()}
-                qualityFilters={{ algorithm: "Z_SCORE", threshold: "3" }}
-                updateQualityFilters={vi.fn()}
-                disaggregations={options.disaggregations.map(id => ({
-                    id,
-                    disaggregationId: id,
-                    name: id,
-                    type: "key_occupations",
-                    combinations: [],
-                    nursingMidwifery: undefined,
-                }))}
-            />
-        </MetadataItemContext.Provider>
-    );
+    renderPageStep(NursingMidwiferyStep, {
+        section,
+        title: "Nursing and Midwifery",
+        disaggregations: options.disaggregations.map(id => ({
+            id,
+            disaggregationId: id,
+            name: id,
+            type: "key_occupations",
+            combinations: [],
+            nursingMidwifery: undefined,
+        })),
+    });
 }
 
 function selectedDisaggregations() {
