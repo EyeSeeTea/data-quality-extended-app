@@ -18,6 +18,12 @@ describe("NursingMidwiferyStep", () => {
         expect(selectedDisaggregations()).toEqual("sex");
     });
 
+    it("preselects every disaggregation if none of the last run remain", () => {
+        renderNursingStep({ lastRunWith: ["deleted"], disaggregations: ["age", "sex"] });
+
+        expect(selectedDisaggregations()).toEqual("age, sex");
+    });
+
     it("preselects every disaggregation without a previous run", () => {
         renderNursingStep({ lastRunWith: undefined, disaggregations: ["age", "sex"] });
 

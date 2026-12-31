@@ -7,6 +7,7 @@ import React from "react";
 import { UpdateAnalysisState } from "$/webapp/pages/analysis/AnalysisPage";
 import { Maybe } from "$/utils/ts-utils";
 import { useMetadataItemContext } from "$/webapp/contexts/metadata-item-context";
+import { getPreselectedDisaggregations } from "$/webapp/pages/analysis/steps/getPreselectedDisaggregations";
 
 const doubleCountsList = [
     {
@@ -80,7 +81,9 @@ export function useGeneralPractitionersStep(props: UseGeneralPractitionersStepPr
     React.useEffect(() => {
         const savedIds = getSavedParameters(section)?.disaggregationIds;
 
-        setSelectedDissagregations(savedIds ?? disaggregations.map(item => item.value));
+        const offeredIds = disaggregations.map(item => item.value);
+
+        setSelectedDissagregations(getPreselectedDisaggregations(savedIds, offeredIds));
     }, [disaggregations, section]);
 
     const runAnalysis = React.useCallback(() => {

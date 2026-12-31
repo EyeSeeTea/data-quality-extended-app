@@ -8,6 +8,7 @@ import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
 import { Maybe } from "$/utils/ts-utils";
 import { useMetadataItemContext } from "$/webapp/contexts/metadata-item-context";
 import { SectionDisaggregation } from "$/domain/entities/SectionDisaggregation";
+import { getPreselectedDisaggregations } from "$/webapp/pages/analysis/steps/getPreselectedDisaggregations";
 
 export function useDisaggregatesStep(props: UseDisaggregatesStepProps) {
     const { analysis, section, updateAnalysis, disaggregations } = props;
@@ -35,7 +36,9 @@ export function useDisaggregatesStep(props: UseDisaggregatesStepProps) {
         const savedIds =
             runParameters?.type === "DISAGGREGATES" ? runParameters.disaggregationIds : undefined;
 
-        setSelectedDisaggregations(savedIds ?? disaggregationOptions.map(item => item.value));
+        const offeredIds = disaggregationOptions.map(item => item.value);
+
+        setSelectedDisaggregations(getPreselectedDisaggregations(savedIds, offeredIds));
     }, [disaggregationOptions, section]);
 
     const handleChange = React.useCallback((values: string[]) => {

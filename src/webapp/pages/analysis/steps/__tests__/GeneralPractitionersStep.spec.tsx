@@ -26,6 +26,15 @@ describe("GeneralPractitionersStep", () => {
         expect(selectedThreshold()).toEqual("+/- 3%");
     });
 
+    it("preselects every disaggregation if none of the last run remain", async () => {
+        renderPractitionersStep({
+            lastRun: { disaggregationIds: ["deleted"], threshold: "3" },
+            disaggregations: ["Age", "Sex"],
+        });
+
+        expect(await selectedDisaggregations()).toEqual("Age, Sex");
+    });
+
     it("preselects every disaggregation and a 1% threshold without a previous run", async () => {
         renderPractitionersStep({ lastRun: undefined, disaggregations: ["Age", "Sex"] });
 
