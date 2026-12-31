@@ -1,4 +1,4 @@
-import { anything, capture, instance, mock, when } from "ts-mockito";
+import { anything, instance, when } from "ts-mockito";
 import { describe, expect, it } from "vitest";
 
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
@@ -10,11 +10,11 @@ import {
     anOutliersStepRunWith,
 } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { IssueRepository } from "$/domain/repositories/IssueRepository";
-import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { CreateIssueUseCase } from "$/domain/usecases/CreateIssueUseCase";
+import { InMemoryQualityAnalysisRepository } from "$/domain/repositories/__tests__/InMemoryQualityAnalysisRepository";
 import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
-let analysisRepository: QualityAnalysisRepository;
+let analysisRepository: InMemoryQualityAnalysisRepository;
 let issueRepository: IssueRepository;
 
 describe("CreateIssueUseCase", () => {
@@ -57,9 +57,7 @@ function givenAReportWithOutliersRunWith(runParameters: SectionRunParameters) {
         sections: [anOutliersStepRunWith(runParameters), aStep("manualIssues")],
     });
 
-    analysisRepository = mock<QualityAnalysisRepository>();
-    when(analysisRepository.getById(anything(), anything())).thenReturn(Future.success(report));
-    when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
+    analysisRepository = new InMemoryQualityAnalysisRepository([report]);
 
     issueRepository = mockIssueRepositoryWithoutIssues();
     when(issueRepository.create(anything(), anything(), anything())).thenReturn(
@@ -68,7 +66,7 @@ function givenAReportWithOutliersRunWith(runParameters: SectionRunParameters) {
 }
 
 async function createIssueIn(sectionId: string) {
-    const useCase = new CreateIssueUseCase(instance(analysisRepository), instance(issueRepository));
+    const useCase = new CreateIssueUseCase(analysisRepository, instance(issueRepository));
 
     await useCase
         .execute({
@@ -89,6 +87,6 @@ async function createIssueIn(sectionId: string) {
 }
 
 function savedOutliersParameters() {
-    const [reports] = capture(analysisRepository.save).last();
-    return reports[0]?.sections.find(step => step.id === "outliers")?.runParameters;
+    return analysisRepository.firstSavedReport().sections.find(step => step.id === "outliers")
+        ?.runParameters;
 }

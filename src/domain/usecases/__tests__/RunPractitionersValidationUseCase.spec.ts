@@ -1,4 +1,4 @@
-import { anything, capture, instance, mock, verify, when } from "ts-mockito";
+import { anything, instance, mock, when } from "ts-mockito";
 import { describe, expect, it } from "vitest";
 
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
@@ -7,11 +7,11 @@ import { aModule, aStep, createReport } from "$/domain/entities/__tests__/qualit
 import { DataValueRepository } from "$/domain/repositories/DataValueRepository";
 import { IssueRepository } from "$/domain/repositories/IssueRepository";
 import { ModuleRepository } from "$/domain/repositories/ModuleRepository";
-import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { RunPractitionersValidationUseCase } from "$/domain/usecases/RunPractitionersValidationUseCase";
+import { InMemoryQualityAnalysisRepository } from "$/domain/repositories/__tests__/InMemoryQualityAnalysisRepository";
 import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
-let analysisRepository: QualityAnalysisRepository;
+let analysisRepository: InMemoryQualityAnalysisRepository;
 let moduleRepository: ModuleRepository;
 let dataValueRepository: DataValueRepository;
 let issueRepository: IssueRepository;
@@ -36,7 +36,7 @@ describe("RunPractitionersValidationUseCase", () => {
             "Server error"
         );
 
-        verify(analysisRepository.save(anything(), anything())).never();
+        expect(analysisRepository.savedReports()).toEqual([]);
     });
 });
 
@@ -48,9 +48,7 @@ function givenAReportWithoutDoubleCounts() {
         sections: [aStep("practitioners")],
     });
 
-    analysisRepository = mock<QualityAnalysisRepository>();
-    when(analysisRepository.getById(anything(), anything())).thenReturn(Future.success(report));
-    when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
+    analysisRepository = new InMemoryQualityAnalysisRepository([report]);
 
     moduleRepository = mock<ModuleRepository>();
     when(moduleRepository.getByIds(anything())).thenReturn(Future.success([aModule("nhwa")]));
@@ -68,7 +66,7 @@ function givenAReportWhoseValuesCannotBeRead(message: string) {
 
 async function runPractitioners(options: { disaggregations: string[]; threshold: number }) {
     const useCase = new RunPractitionersValidationUseCase(
-        instance(analysisRepository),
+        analysisRepository,
         instance(moduleRepository),
         instance(dataValueRepository),
         instance(issueRepository)
@@ -86,6 +84,5 @@ async function runPractitioners(options: { disaggregations: string[]; threshold:
 }
 
 function savedPractitionersStep() {
-    const [reports] = capture(analysisRepository.save).last();
-    return reports[0]?.sections.find(step => step.id === "practitioners");
+    return analysisRepository.firstSavedReport().sections.find(step => step.id === "practitioners");
 }

@@ -1,18 +1,16 @@
-import { anything, capture, instance, mock, when } from "ts-mockito";
 import { describe, expect, it } from "vitest";
 
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
-import { Future } from "$/domain/entities/generic/Future";
 import { QualityAnalysis } from "$/domain/entities/QualityAnalysis";
 import { SectionRunParameters } from "$/domain/entities/QualityAnalysisSection";
 import {
     createReport,
     anOutliersStepRunWith,
 } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
-import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { UpdateStatusAnalysisUseCase } from "$/domain/usecases/UpdateStatusAnalysisUseCase";
+import { InMemoryQualityAnalysisRepository } from "$/domain/repositories/__tests__/InMemoryQualityAnalysisRepository";
 
-let repository: QualityAnalysisRepository;
+let repository: InMemoryQualityAnalysisRepository;
 
 describe("UpdateStatusAnalysisUseCase", () => {
     it("keeps the parameters of each step when the status changes", async () => {
@@ -39,22 +37,14 @@ function givenAReportWithOutliersRunWith(runParameters: SectionRunParameters) {
         sections: [anOutliersStepRunWith(runParameters)],
     });
 
-    repository = mock<QualityAnalysisRepository>();
-    when(repository.get(anything())).thenReturn(
-        Future.success({
-            rows: [report],
-            pagination: { page: 1, pageSize: 1, pageCount: 1, total: 1 },
-        })
-    );
-    when(repository.save(anything(), anything())).thenReturn(Future.success(undefined));
+    repository = new InMemoryQualityAnalysisRepository([report]);
 }
 
 async function changeStatusTo(status: "Completed" | "In Progress") {
-    const useCase = new UpdateStatusAnalysisUseCase(instance(repository));
+    const useCase = new UpdateStatusAnalysisUseCase(repository);
     await useCase.execute(["report1"], status, createMetadata()).toPromise();
 }
 
 function savedReport(): QualityAnalysis {
-    const [reports] = capture(repository.save).last();
-    return reports[0] as QualityAnalysis;
+    return repository.firstSavedReport();
 }

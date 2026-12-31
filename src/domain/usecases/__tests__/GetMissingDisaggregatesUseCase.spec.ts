@@ -1,4 +1,4 @@
-import { anything, capture, instance, mock, verify, when } from "ts-mockito";
+import { anything, instance, mock, when } from "ts-mockito";
 import { describe, expect, it } from "vitest";
 
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
@@ -7,11 +7,11 @@ import { aModule, aStep, createReport } from "$/domain/entities/__tests__/qualit
 import { DataValueRepository } from "$/domain/repositories/DataValueRepository";
 import { IssueRepository } from "$/domain/repositories/IssueRepository";
 import { ModuleRepository } from "$/domain/repositories/ModuleRepository";
-import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { GetMissingDisaggregatesUseCase } from "$/domain/usecases/GetMissingDisaggregatesUseCase";
+import { InMemoryQualityAnalysisRepository } from "$/domain/repositories/__tests__/InMemoryQualityAnalysisRepository";
 import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
-let analysisRepository: QualityAnalysisRepository;
+let analysisRepository: InMemoryQualityAnalysisRepository;
 let moduleRepository: ModuleRepository;
 let dataValueRepository: DataValueRepository;
 let issueRepository: IssueRepository;
@@ -35,7 +35,7 @@ describe("GetMissingDisaggregatesUseCase", () => {
             "Server error"
         );
 
-        verify(analysisRepository.save(anything(), anything())).never();
+        expect(analysisRepository.savedReports()).toEqual([]);
     });
 });
 
@@ -46,9 +46,7 @@ function givenAReportWithoutMissingValues() {
         sections: [aStep("disaggregates")],
     });
 
-    analysisRepository = mock<QualityAnalysisRepository>();
-    when(analysisRepository.getById(anything(), anything())).thenReturn(Future.success(report));
-    when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
+    analysisRepository = new InMemoryQualityAnalysisRepository([report]);
 
     moduleRepository = mock<ModuleRepository>();
     when(moduleRepository.getByIds(anything())).thenReturn(
@@ -68,7 +66,7 @@ function givenAReportWhoseValuesCannotBeRead(message: string) {
 
 async function runDisaggregates(options: { disaggregations: string[] }) {
     const useCase = new GetMissingDisaggregatesUseCase(
-        instance(analysisRepository),
+        analysisRepository,
         instance(moduleRepository),
         instance(dataValueRepository),
         instance(issueRepository)
@@ -86,6 +84,5 @@ async function runDisaggregates(options: { disaggregations: string[] }) {
 }
 
 function savedDisaggregatesStep() {
-    const [reports] = capture(analysisRepository.save).last();
-    return reports[0]?.sections.find(step => step.id === "disaggregates");
+    return analysisRepository.firstSavedReport().sections.find(step => step.id === "disaggregates");
 }

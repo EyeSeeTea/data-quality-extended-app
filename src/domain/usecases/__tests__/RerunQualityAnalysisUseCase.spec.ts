@@ -1,4 +1,4 @@
-import { anything, capture, instance, mock, verify, when } from "ts-mockito";
+import { anything, instance, mock, when } from "ts-mockito";
 import { describe, expect, it } from "vitest";
 
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
@@ -12,11 +12,11 @@ import {
     createReport,
     anOutliersStepRunWith,
 } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
-import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { SequentialRepository } from "$/domain/repositories/SequentialRepository";
 import { RerunQualityAnalysisUseCase } from "$/domain/usecases/RerunQualityAnalysisUseCase";
+import { InMemoryQualityAnalysisRepository } from "$/domain/repositories/__tests__/InMemoryQualityAnalysisRepository";
 
-let repository: QualityAnalysisRepository;
+let repository: InMemoryQualityAnalysisRepository;
 let sequentialRepository: SequentialRepository;
 
 describe("RerunQualityAnalysisUseCase", () => {
@@ -105,7 +105,7 @@ describe("RerunQualityAnalysisUseCase", () => {
 
         await runAgain(original);
 
-        expect(idsOfTheOnlySave()).not.toContain("original");
+        expect(savedIds()).not.toContain("original");
     });
 });
 
@@ -137,9 +137,7 @@ function givenAStepWithAnIssue(id: string): QualityAnalysisSection {
 
 /* Every test starts from new doubles */
 function givenASavedReport(report: QualityAnalysis, options = { nextSequential: "2" }) {
-    repository = mock<QualityAnalysisRepository>();
-    when(repository.getById(report.id, anything())).thenReturn(Future.success(report));
-    when(repository.save(anything(), anything())).thenReturn(Future.success(undefined));
+    repository = new InMemoryQualityAnalysisRepository([report]);
 
     sequentialRepository = mock<SequentialRepository>();
     when(sequentialRepository.get(anything())).thenReturn(
@@ -148,22 +146,15 @@ function givenASavedReport(report: QualityAnalysis, options = { nextSequential: 
 }
 
 async function runAgain(original: QualityAnalysis) {
-    const useCase = new RerunQualityAnalysisUseCase(
-        instance(repository),
-        instance(sequentialRepository)
-    );
+    const useCase = new RerunQualityAnalysisUseCase(repository, instance(sequentialRepository));
 
     const newId = await useCase
         .execute({ qualityAnalysisId: original.id, metadata: createMetadata() })
         .toPromise();
 
-    const [reports] = capture(repository.save).last();
-    return { newId, copy: reports[0] as QualityAnalysis };
+    return { newId, copy: repository.firstSavedReport() };
 }
 
-/* Fails if the repository was asked to save more than once */
-function idsOfTheOnlySave() {
-    verify(repository.save(anything(), anything())).once();
-    const [reports] = capture(repository.save).last();
-    return reports.map(report => report.id);
+function savedIds() {
+    return repository.savedReports().map(report => report.id);
 }

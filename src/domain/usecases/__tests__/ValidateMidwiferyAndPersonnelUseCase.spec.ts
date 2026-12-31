@@ -1,4 +1,4 @@
-import { anything, capture, instance, mock, verify, when } from "ts-mockito";
+import { anything, instance, mock, when } from "ts-mockito";
 import { describe, expect, it } from "vitest";
 
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
@@ -7,11 +7,11 @@ import { aModule, aStep, createReport } from "$/domain/entities/__tests__/qualit
 import { DataValueRepository } from "$/domain/repositories/DataValueRepository";
 import { IssueRepository } from "$/domain/repositories/IssueRepository";
 import { ModuleRepository } from "$/domain/repositories/ModuleRepository";
-import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { ValidateMidwiferyAndPersonnelUseCase } from "$/domain/usecases/ValidateMidwiferyAndPersonnelUseCase";
+import { InMemoryQualityAnalysisRepository } from "$/domain/repositories/__tests__/InMemoryQualityAnalysisRepository";
 import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
-let analysisRepository: QualityAnalysisRepository;
+let analysisRepository: InMemoryQualityAnalysisRepository;
 let moduleRepository: ModuleRepository;
 let dataValueRepository: DataValueRepository;
 let issueRepository: IssueRepository;
@@ -33,7 +33,7 @@ describe("ValidateMidwiferyAndPersonnelUseCase", () => {
 
         await expect(runNursing({ disaggregations: ["sex"] })).rejects.toThrow("Server error");
 
-        verify(analysisRepository.save(anything(), anything())).never();
+        expect(analysisRepository.savedReports()).toEqual([]);
     });
 });
 
@@ -44,9 +44,7 @@ function givenAReportWithoutExcessOfMidwives() {
         sections: [aStep("nursing")],
     });
 
-    analysisRepository = mock<QualityAnalysisRepository>();
-    when(analysisRepository.getById(anything(), anything())).thenReturn(Future.success(report));
-    when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
+    analysisRepository = new InMemoryQualityAnalysisRepository([report]);
 
     moduleRepository = mock<ModuleRepository>();
     when(moduleRepository.getByIds(anything())).thenReturn(
@@ -66,7 +64,7 @@ function givenAReportWhoseValuesCannotBeRead(message: string) {
 
 async function runNursing(options: { disaggregations: string[] }) {
     const useCase = new ValidateMidwiferyAndPersonnelUseCase(
-        instance(analysisRepository),
+        analysisRepository,
         instance(issueRepository),
         instance(dataValueRepository),
         instance(moduleRepository)
@@ -84,6 +82,5 @@ async function runNursing(options: { disaggregations: string[] }) {
 }
 
 function savedNursingStep() {
-    const [reports] = capture(analysisRepository.save).last();
-    return reports[0]?.sections.find(step => step.id === "nursing");
+    return analysisRepository.firstSavedReport().sections.find(step => step.id === "nursing");
 }

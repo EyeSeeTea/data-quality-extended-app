@@ -9,8 +9,8 @@ import { QualityAnalysisSection } from "$/domain/entities/QualityAnalysisSection
 import { aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { Id } from "$/domain/entities/Ref";
 import { OutlierRepository } from "$/domain/repositories/OutlierRepository";
-import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { RunOutlierUseCase } from "$/domain/usecases/RunOutlierUseCase";
+import { InMemoryQualityAnalysisRepository } from "$/domain/repositories/__tests__/InMemoryQualityAnalysisRepository";
 import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
 describe("RunOutlierUseCase", () => {
@@ -206,13 +206,11 @@ function givenAReport(options: {
     steps?: QualityAnalysisSection[];
     analysisError?: string;
 }) {
-    const analysisRepository = mock<QualityAnalysisRepository>();
-    when(analysisRepository.getById(anything(), anything())).thenReturn(
-        Future.success(
-            createReport({ dataSetSections: options.selected, sections: options.steps ?? [] })
-        )
-    );
-    when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
+    const report = createReport({
+        dataSetSections: options.selected,
+        sections: options.steps ?? [],
+    });
+    const analysisRepository = new InMemoryQualityAnalysisRepository([report]);
 
     const issueRepository = mockIssueRepositoryWithoutIssues();
 
@@ -223,7 +221,7 @@ function givenAReport(options: {
 
     const useCase = new RunOutlierUseCase(
         instance(outlierRepository),
-        instance(analysisRepository),
+        analysisRepository,
         instance(issueRepository)
     );
 
@@ -249,15 +247,12 @@ function expectNothingAnalysed(outlierRepository: OutlierRepository) {
     verify(outlierRepository.export(anything())).never();
 }
 
-function expectNothingSaved(analysisRepository: QualityAnalysisRepository) {
-    verify(analysisRepository.save(anything(), anything())).never();
+function expectNothingSaved(analysisRepository: InMemoryQualityAnalysisRepository) {
+    expect(analysisRepository.savedReports()).toEqual([]);
 }
 
-function savedReport(analysisRepository: QualityAnalysisRepository) {
-    const [reports] = capture(analysisRepository.save).last();
-    const [report] = reports;
-    if (!report) throw new Error("No report was saved");
-    return report;
+function savedReport(analysisRepository: InMemoryQualityAnalysisRepository) {
+    return analysisRepository.firstSavedReport();
 }
 
 function stepStatuses(report: QualityAnalysis) {

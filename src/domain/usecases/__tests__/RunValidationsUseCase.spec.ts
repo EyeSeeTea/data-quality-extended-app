@@ -1,4 +1,4 @@
-import { anything, capture, instance, mock, verify, when } from "ts-mockito";
+import { anything, instance, mock, when } from "ts-mockito";
 import { describe, expect, it } from "vitest";
 
 import { createMetadata } from "$/data/repositories/__tests__/metadataFixtures";
@@ -6,13 +6,13 @@ import { Future } from "$/domain/entities/generic/Future";
 import { aStep, createReport } from "$/domain/entities/__tests__/qualityAnalysisFixtures";
 import { CountryRepository } from "$/domain/repositories/CountryRepository";
 import { IssueRepository } from "$/domain/repositories/IssueRepository";
-import { QualityAnalysisRepository } from "$/domain/repositories/QualityAnalysisRepository";
 import { ValidationRuleAnalysisRepository } from "$/domain/repositories/ValidationRuleAnalysisRepository";
 import { ValidationRuleGroupRepository } from "$/domain/repositories/ValidationRuleGroupRepository";
 import { RunValidationsUseCase } from "$/domain/usecases/RunValidationsUseCase";
+import { InMemoryQualityAnalysisRepository } from "$/domain/repositories/__tests__/InMemoryQualityAnalysisRepository";
 import { mockIssueRepositoryWithoutIssues } from "$/domain/repositories/__tests__/issueRepositoryDoubles";
 
-let analysisRepository: QualityAnalysisRepository;
+let analysisRepository: InMemoryQualityAnalysisRepository;
 let issueRepository: IssueRepository;
 let validationRuleAnalysisRepository: ValidationRuleAnalysisRepository;
 let validationRuleGroupRepository: ValidationRuleGroupRepository;
@@ -36,7 +36,7 @@ describe("RunValidationsUseCase", () => {
             "Server error"
         );
 
-        verify(analysisRepository.save(anything(), anything())).never();
+        expect(analysisRepository.savedReports()).toEqual([]);
     });
 });
 
@@ -47,9 +47,7 @@ function givenAReportWithoutBrokenRules() {
         sections: [aStep("validation")],
     });
 
-    analysisRepository = mock<QualityAnalysisRepository>();
-    when(analysisRepository.getById(anything(), anything())).thenReturn(Future.success(report));
-    when(analysisRepository.save(anything(), anything())).thenReturn(Future.success(undefined));
+    analysisRepository = new InMemoryQualityAnalysisRepository([report]);
 
     issueRepository = mockIssueRepositoryWithoutIssues();
 
@@ -71,7 +69,7 @@ function givenAReportWhoseValidationFails(message: string) {
 
 async function runValidation(options: { ruleGroup: string }) {
     const useCase = new RunValidationsUseCase(
-        instance(analysisRepository),
+        analysisRepository,
         instance(issueRepository),
         instance(validationRuleAnalysisRepository),
         instance(validationRuleGroupRepository),
@@ -89,6 +87,5 @@ async function runValidation(options: { ruleGroup: string }) {
 }
 
 function savedValidationStep() {
-    const [reports] = capture(analysisRepository.save).last();
-    return reports[0]?.sections.find(step => step.id === "validation");
+    return analysisRepository.firstSavedReport().sections.find(step => step.id === "validation");
 }
