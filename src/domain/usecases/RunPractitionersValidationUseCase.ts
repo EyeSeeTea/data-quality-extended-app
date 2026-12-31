@@ -104,7 +104,12 @@ export class RunPractitionersValidationUseCase {
                                 const analysisToUpdate = this.analysysUseCase.updateAnalysis(
                                     analysis,
                                     options.sectionId,
-                                    issues.length
+                                    issues.length,
+                                    {
+                                        type: "DOUBLE_COUNTS_AND_MISSING_GP",
+                                        disaggregationIds: options.dissagregationsIds,
+                                        threshold: String(options.threshold),
+                                    }
                                 );
 
                                 return this.saveIssues(

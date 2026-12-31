@@ -45,7 +45,9 @@ export function useGeneralPractitionersStep(props: UseGeneralPractitionersStepPr
     const [reload, refreshReload] = React.useState(0);
     const [disaggregations, setDisaggregations] = React.useState<{ value: Id; text: string }[]>([]);
     const [selectedDisaggregations, setSelectedDissagregations] = React.useState<string[]>([]);
-    const [threshold, setThreshold] = React.useState<string>("1");
+    const [threshold, setThreshold] = React.useState<string>(
+        () => getSavedParameters(section)?.threshold ?? "1"
+    );
     const [isLoading, setLoading] = React.useState<boolean>(false);
     const [error, setError] = React.useState<Maybe<string>>(undefined);
 
@@ -68,13 +70,18 @@ export function useGeneralPractitionersStep(props: UseGeneralPractitionersStepPr
                     return { value: disaggregation.id, text: disaggregation.name };
                 });
                 setDisaggregations(initialDisaggregations);
-                setSelectedDissagregations(initialDisaggregations.map(item => item.value));
             },
             err => {
                 snackbar.error(err.message);
             }
         );
     }, [analysis?.module.id, compositionRoot.modules.getDisaggregations, snackbar]);
+
+    React.useEffect(() => {
+        const savedIds = getSavedParameters(section)?.disaggregationIds;
+
+        setSelectedDissagregations(savedIds ?? disaggregations.map(item => item.value));
+    }, [disaggregations, section]);
 
     const runAnalysis = React.useCallback(() => {
         setLoading(true);
@@ -122,6 +129,12 @@ export function useGeneralPractitionersStep(props: UseGeneralPractitionersStepPr
         isLoading,
         error,
     };
+}
+
+/** What the step was last run with */
+function getSavedParameters(section: QualityAnalysisSection) {
+    const parameters = section.runParameters;
+    return parameters?.type === "DOUBLE_COUNTS_AND_MISSING_GP" ? parameters : undefined;
 }
 
 type UseGeneralPractitionersStepProps = {

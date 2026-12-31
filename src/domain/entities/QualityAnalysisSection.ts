@@ -16,6 +16,7 @@ export interface QualityAnalysisSectionAttrs {
 export type SectionRunParameters =
     | { type: "OUTLIERS"; algorithm: string; threshold: string }
     | { type: "DISAGGREGATES"; disaggregationIds: Id[] }
+    | { type: "DOUBLE_COUNTS_AND_MISSING_GP"; disaggregationIds: Id[]; threshold: string }
     | { type: "VALIDATION"; validationRuleGroupId: Id };
 
 export const SECTION_PENDING_STATE = "pending";
